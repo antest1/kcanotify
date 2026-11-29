@@ -831,7 +831,7 @@ void register_kca_server(const struct arguments *args, char* qname, char* addr) 
     jbyteArray a = cstr2jbyteArray(env, addr, -1);
 
     method_callback = (*env)->GetStaticMethodID(env, clsData, "registerKcaServer", "([B[B)V");
-    (*env)->CallStaticIntMethod(env, clsData, method_callback, q, a);
+    (*env)->CallStaticVoidMethod(env, clsData, method_callback, q, a);
 
     (*env)->DeleteLocalRef(env, q);
     (*env)->DeleteLocalRef(env, a);
