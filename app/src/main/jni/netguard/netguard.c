@@ -815,7 +815,7 @@ void get_packet_data(const struct arguments *args, char* data, int size, int typ
     if (result == 1) {
         jbyteArray a = cstr2jbyteArray(env, data, size);
         method_callback = (*env)->GetStaticMethodID(env, clsData, "getDataFromNative", "([BII[B[BIIJ)V");
-        (*env)->CallStaticVoidMethod(env, clsData, method_callback, a, size, type, s, t, sport, tport, 0L);
+        (*env)->CallStaticVoidMethod(env, clsData, method_callback, a, size, type, s, t, sport, tport, (jlong) 0);
         (*env)->DeleteLocalRef(env, a);
     }
     (*env)->DeleteLocalRef(env, s);
@@ -831,7 +831,7 @@ void register_kca_server(const struct arguments *args, char* qname, char* addr) 
     jbyteArray a = cstr2jbyteArray(env, addr, -1);
 
     method_callback = (*env)->GetStaticMethodID(env, clsData, "registerKcaServer", "([B[B)V");
-    (*env)->CallStaticIntMethod(env, clsData, method_callback, q, a);
+    (*env)->CallStaticVoidMethod(env, clsData, method_callback, q, a);
 
     (*env)->DeleteLocalRef(env, q);
     (*env)->DeleteLocalRef(env, a);
