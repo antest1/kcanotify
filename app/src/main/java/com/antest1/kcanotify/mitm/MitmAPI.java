@@ -35,6 +35,12 @@ public class MitmAPI {
     public static final String CERTIFICATE_RESULT = "certificate";
     public static final String SSLKEYLOG_RESULT = "sslkeylog";
 
+    // Optional int in the MSG_START_MITM data: the format of the messages sent to Kcanotify.
+    // Not part of MitmConfig, which is serialized and must stay the same for older addons.
+    public static final String PROTOCOL_VERSION = "kca_protocol";
+    public static final int PROTOCOL_V1 = 1; // "tstamp:port:type:len", replies as "http_res" (addon 1.1 and older)
+    public static final int PROTOCOL_V2 = 2; // "tstamp:ipver:ipproto:port:type:len", replies as "http_rep" (addon 1.2)
+
     public static final class MitmConfig implements Serializable {
         public int proxyPort;              // the SOCKS5 port to use to accept mitm-ed connections
         public boolean transparentMode;    // true to use transparent proxy mode, false to use SOCKS5 proxy mode
