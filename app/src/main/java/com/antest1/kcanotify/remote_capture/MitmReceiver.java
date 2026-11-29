@@ -46,15 +46,14 @@ import java.io.DataInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.NoSuchElementException;
-import java.util.StringTokenizer;
 
 /* A receiver for the mitm addon messages.
  *
  * The mitm addon sends TCP messages via a socket, containing an header and the plaintext.
  *
- * The header is an ASCII string in the following format:
- *   "timestamp:port:msg_type:msg_length\n"
+ * The header is an ASCII string in one of the following formats (see MitmHeader):
+ *   "timestamp:port:msg_type:msg_length\n" (addon 1.1 and older)
+ *   "timestamp:ipver:ipproto:port:msg_type:msg_length\n" (addon 1.2)
  * - timestamp: milliseconds timestamp for the message
  * - port: the TCP local port used by the SOCKS5 client
  * - msg_type: type of message, see parseMsgType for possible values
@@ -192,20 +191,15 @@ public class MitmReceiver implements Runnable, MitmListener {
                     break;
                 }
 
-                StringTokenizer tk = new StringTokenizer(header);
                 //Log.d(TAG, "[HEADER] " + header);
 
                 try {
-                    // timestamp:port:msg_type:msg_length\n
-                    String tk_tstamp = tk.nextToken(":");
-                    String tk_port = tk.nextToken();
-                    msg_type = tk.nextToken();
-                    String tk_len = tk.nextToken();
-
-                    tstamp = Long.parseLong(tk_tstamp);
-                    port = Integer.parseInt(tk_port);
-                    msg_len = Integer.parseInt(tk_len);
-                } catch (NoSuchElementException | NumberFormatException e) {
+                    MitmHeader h = MitmHeader.parse(header);
+                    tstamp = h.tstamp;
+                    port = h.port;
+                    msg_type = h.msgType;
+                    msg_len = h.length;
+                } catch (IllegalArgumentException e) {
                     // CaptureService.requireInstance().reportError("[BUG] Invalid header received from the mitm plugin");
                     KcaVpnService.stop(VPN_STOP_REASON, mContext);
                     break;
@@ -273,7 +267,8 @@ public class MitmReceiver implements Runnable, MitmListener {
                 return MsgType.HTTP_ERROR;
             case "http_req":
                 return MsgType.HTTP_REQUEST;
-            case "http_res":
+            case "http_res": // format 1
+            case "http_rep": // format 2
                 return MsgType.HTTP_REPLY;
             case "tcp_climsg":
                 return MsgType.TCP_CLIENT_MSG;

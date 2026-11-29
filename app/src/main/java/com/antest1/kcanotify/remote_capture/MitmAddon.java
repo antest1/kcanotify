@@ -304,6 +304,8 @@ public class MitmAddon {
 
         Bundle bundle = new Bundle();
         bundle.putSerializable(MitmAPI.MITM_CONFIG, conf);
+        // addon 1.2 and later use the newer message format; older addons ignore this
+        bundle.putInt(MitmAPI.PROTOCOL_VERSION, MitmAPI.PROTOCOL_V2);
         msg.setData(bundle);
 
         try {
