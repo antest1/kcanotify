@@ -27,7 +27,7 @@ import java.util.Locale;
 
 /**
  * Date range, interval, data conversion and export logic for
- * {@link com.antest1.kcanotify.ResourceLogActivity}.
+ * {@link com.antest1.kcanotify.activity.ResourceLogActivity}.
  */
 public class ResourceLogViewModel extends AndroidViewModel {
     public static final long DAY_MILLISECOND = 86400000;

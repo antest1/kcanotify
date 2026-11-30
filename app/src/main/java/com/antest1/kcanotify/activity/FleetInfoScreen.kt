@@ -44,7 +44,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -71,11 +70,11 @@ import java.net.URLEncoder
 @Composable
 fun FleetInfoScreen(
     viewModel: FleetInfoViewModel,
+    orientation: Int,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
-    val configuration = LocalConfiguration.current
-    val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+    val isPortrait = orientation == Configuration.ORIENTATION_PORTRAIT
     val scope = rememberCoroutineScope()
     val vibrator = remember(context) { KcaUtils.getVibrator(context) }
 

@@ -73,10 +73,6 @@ private val WorldChips = listOf(
     R.string.expdtable_btn_w6 to 6,
 )
 
-/**
- * Expedition table screen: world filter chips, the great-success/daihatsu modifiers and the
- * expandable expedition list. See `docs/screens/expedition-table.md` for the full spec.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExpeditionTableScreen(
