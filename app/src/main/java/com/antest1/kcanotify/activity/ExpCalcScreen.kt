@@ -1,5 +1,6 @@
 package com.antest1.kcanotify.activity
 
+import android.content.res.Configuration
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -65,6 +66,7 @@ import com.antest1.kcanotify.viewmodel.ExpCalcViewModel
 fun ExpCalcScreen(
     viewModel: ExpCalcViewModel,
     initialTracks: List<ExpCalcViewModel.TrackRow>,
+    orientation: Int,
     onBack: () -> Unit,
 ) {
     val shipList = remember { viewModel.shipItemList }
@@ -129,27 +131,29 @@ fun ExpCalcScreen(
         title = stringResource(R.string.action_expcalc),
         onBackClick = onBack,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .focusRequester(initialFocus)
-                .focusable(),
-        ) {
+        val scrollState = rememberScrollState()
+        val isPortrait = orientation == Configuration.ORIENTATION_PORTRAIT
+        var calHidden by remember { mutableStateOf(false) }
+
+        val calculatorPanel: @Composable (Modifier, Boolean) -> Unit = { panelModifier, fillHeight ->
             // ---------------------------------------------------------------------------------
             // Calculator panel
             // ---------------------------------------------------------------------------------
-            Box(
-                modifier = Modifier
-                    .weight(0.6f)
-                    .fillMaxHeight(),
-            ) {
+            Box(modifier = panelModifier) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
+                    modifier = (if (fillHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
+                        .verticalScroll(scrollState)
                         .background(colorResource(R.color.colorPanelBack))
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                 ) {
+                    // Keep the form at a comfortable reading width and centre it; this only
+                    // takes effect on wide screens (portrait and the 0.6 split stay as-is).
+                    Column(
+                        modifier = Modifier
+                            .widthIn(max = 640.dp)
+                            .fillMaxWidth()
+                            .align(Alignment.CenterHorizontally),
+                    ) {
                     FormRow {
                         FormLabel(
                             text = stringResource(R.string.expcalc_shipname),
@@ -403,47 +407,63 @@ fun ExpCalcScreen(
                             }
                         }
                     }
+                    }
                 }
 
-                FloatingActionButton(
-                    onClick = {
-                        if (ship != null) {
-                            val data = viewModel.createTrackData(
-                                ship,
-                                currentLvIndex + 1,
-                                targetLvIndex + 1,
-                                sortieMap.getOrNull(mapIndex) ?: "",
-                                rankIndex,
-                                flagship,
-                                mvp,
-                                currentExp,
-                                targetExp,
-                                result.counter,
-                                baseExp,
-                            )
-                            if (data != null) {
-                                val tag = viewModel.addTrack(data)
-                                tracks.add(viewModel.buildTrackRow(tag, data))
-                            }
-                        }
-                    },
+                // Keep the add button at the form's right edge on wide screens.
+                Box(
                     modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 6.dp)
-                        .scale(0.8f),
-                    containerColor = colorResource(R.color.colorAccent),
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    elevation = FloatingActionButtonDefaults.elevation(
-                        0.dp,
-                        0.dp,
-                        0.dp,
-                        0.dp,
-                    ),
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp),
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_add),
-                        contentDescription = null,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .widthIn(max = 640.dp)
+                            .fillMaxWidth()
+                            .align(Alignment.Center),
+                    ) {
+                        FloatingActionButton(
+                            onClick = {
+                                if (ship != null) {
+                                    val data = viewModel.createTrackData(
+                                        ship,
+                                        currentLvIndex + 1,
+                                        targetLvIndex + 1,
+                                        sortieMap.getOrNull(mapIndex) ?: "",
+                                        rankIndex,
+                                        flagship,
+                                        mvp,
+                                        currentExp,
+                                        targetExp,
+                                        result.counter,
+                                        baseExp,
+                                    )
+                                    if (data != null) {
+                                        val tag = viewModel.addTrack(data)
+                                        tracks.add(viewModel.buildTrackRow(tag, data))
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = 6.dp)
+                                .scale(0.8f),
+                            containerColor = colorResource(R.color.colorAccent),
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            elevation = FloatingActionButtonDefaults.elevation(
+                                0.dp,
+                                0.dp,
+                                0.dp,
+                                0.dp,
+                            ),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_add),
+                                contentDescription = null,
+                            )
+                        }
+                    }
                 }
 
                 if (mapExpVisible) {
@@ -469,14 +489,14 @@ fun ExpCalcScreen(
                     }
                 }
             }
+        }
 
+        val trackList: @Composable (Modifier) -> Unit = { listModifier ->
             // ---------------------------------------------------------------------------------
             // Saved plans panel
             // ---------------------------------------------------------------------------------
             LazyColumn(
-                modifier = Modifier
-                    .weight(0.4f)
-                    .fillMaxHeight(),
+                modifier = listModifier,
                 contentPadding = PaddingValues(5.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -489,6 +509,44 @@ fun ExpCalcScreen(
                             viewModel.removeTrack(row.tag)
                         },
                     )
+                }
+            }
+        }
+
+        if (isPortrait) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .focusRequester(initialFocus)
+                    .focusable(),
+            ) {
+                if (!calHidden) {
+                    calculatorPanel(Modifier.fillMaxWidth(), false)
+                }
+                CalcHideBar(
+                    expanded = !calHidden,
+                    onClick = { calHidden = !calHidden },
+                )
+                trackList(Modifier.fillMaxWidth().weight(1f))
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .focusRequester(initialFocus)
+                    .focusable(),
+            ) {
+                // Use the full width while there are no saved plans; split 0.6/0.4 once
+                // there is something to show in the plans column.
+                val hasPlans = tracks.isNotEmpty()
+                calculatorPanel(
+                    Modifier
+                        .weight(if (hasPlans) 0.6f else 1f)
+                        .fillMaxHeight(),
+                    true,
+                )
+                if (hasPlans) {
+                    trackList(Modifier.weight(0.4f).fillMaxHeight())
                 }
             }
         }
@@ -684,4 +742,33 @@ private fun RowScope.StatText(text: String, color: Color) {
         textAlign = TextAlign.Center,
         modifier = Modifier.weight(1f),
     )
+}
+
+
+@Composable
+private fun CalcHideBar(
+    expanded: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(20.dp)
+            .background(colorResource(R.color.colorDataArea))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(
+                if (expanded) R.drawable.ic_arrow_up else R.drawable.ic_arrow_down
+            ),
+            contentDescription = null,
+            tint = colorResource(R.color.black),
+            modifier = Modifier.size(20.dp),
+        )
+    }
 }
