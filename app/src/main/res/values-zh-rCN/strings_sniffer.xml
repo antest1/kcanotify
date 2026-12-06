@@ -114,4 +114,47 @@
     <string name="sniffer_ev_mitm_tls_error">与游戏服务器的 HTTPS 连接失败</string>
     <string name="sniffer_ev_mitm_error">HTTPS 捕获插件报告了错误</string>
     <string name="sniffer_ev_vpn_cmd">Sniffer 命令</string>
+
+    <!-- sending to the developer -->
+    <string name="sniffer_contact_title">咨询用信息</string>
+    <string name="sniffer_contact_guide">如果仍未解决，请截取此画面，或用下面的按钮发送给开发者。</string>
+    <string name="sniffer_send">发送给开发者</string>
+    <string name="sniffer_send_privacy">只有在你亲自发送时才会传送，不会自动发送。其中包含 Sniffer 的运行记录（应用与设备信息、游戏服务器识别名、通信类型与时间），不包含游戏账号信息（令牌）和游戏内容。</string>
+    <string name="sniffer_send_email">给开发者发邮件（推荐）</string>
+    <string name="sniffer_send_email_desc">会附上诊断摘要和日志文件</string>
+    <string name="sniffer_send_copy">复制摘要</string>
+    <string name="sniffer_send_copy_desc">粘贴到咨询的地方</string>
+    <string name="sniffer_send_share">用其他应用分享</string>
+    <string name="sniffer_send_share_desc">诊断摘要和日志文件</string>
+    <string name="sniffer_send_screenshot">也可以截取此画面发送。</string>
+    <string name="sniffer_send_subject">Sniffer 咨询</string>
+    <string name="sniffer_send_body">请写下发生了什么情况：</string>
+    <string name="sniffer_send_copied">已复制。请粘贴到咨询的地方。</string>
+    <!-- summary item names; values and codes stay in English -->
+    <string name="sniffer_rep_title">Sniffer 状态</string>
+    <string name="sniffer_rep_verdict">判定</string>
+    <string name="sniffer_rep_mode">模式</string>
+    <string name="sniffer_rep_game">游戏</string>
+    <string name="sniffer_rep_official">官方应用</string>
+    <string name="sniffer_rep_other">其他应用</string>
+    <string name="sniffer_rep_private_dns">私人DNS</string>
+    <string name="sniffer_rep_vpn_permission">VPN权限</string>
+    <string name="sniffer_rep_https">HTTPS捕获</string>
+    <string name="sniffer_rep_service">服务</string>
+    <string name="sniffer_rep_addon">插件</string>
+    <string name="sniffer_rep_connected">连接</string>
+    <string name="sniffer_rep_running">就绪</string>
+    <string name="sniffer_rep_page">页面</string>
+    <string name="sniffer_rep_on_for">开启时长</string>
+    <string name="sniffer_rep_reloads">重连</string>
+    <string name="sniffer_rep_last_delivery">最后传递</string>
+    <string name="sniffer_rep_none">无</string>
+    <string name="sniffer_rep_server">服务器</string>
+    <string name="sniffer_rep_prefetch">预先登记</string>
+    <string name="sniffer_rep_requests">请求</string>
+    <string name="sniffer_rep_responses">响应</string>
+    <string name="sniffer_rep_delivered">传递</string>
+    <string name="sniffer_rep_undelivered">未传递</string>
+    <string name="sniffer_rep_recent">最近</string>
+    <string name="sniffer_rep_last_stop">上次停止</string>
 </resources>

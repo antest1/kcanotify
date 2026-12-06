@@ -114,4 +114,47 @@
     <string name="sniffer_ev_mitm_tls_error">與遊戲伺服器的 HTTPS 連線失敗</string>
     <string name="sniffer_ev_mitm_error">HTTPS 擷取附加元件回報了錯誤</string>
     <string name="sniffer_ev_vpn_cmd">Sniffer 指令</string>
+
+    <!-- sending to the developer -->
+    <string name="sniffer_contact_title">諮詢用資訊</string>
+    <string name="sniffer_contact_guide">如果仍未解決，請擷取此畫面，或用下方的按鈕傳送給開發者。</string>
+    <string name="sniffer_send">傳送給開發者</string>
+    <string name="sniffer_send_privacy">只有在你親自傳送時才會送出，不會自動傳送。其中包含 Sniffer 的運作紀錄（應用程式與裝置資訊、遊戲伺服器識別名稱、通訊類型與時間），不包含遊戲帳號資訊（權杖）與遊戲內容。</string>
+    <string name="sniffer_send_email">寄電子郵件給開發者（建議）</string>
+    <string name="sniffer_send_email_desc">會附上診斷摘要與記錄檔</string>
+    <string name="sniffer_send_copy">複製摘要</string>
+    <string name="sniffer_send_copy_desc">貼到諮詢的地方</string>
+    <string name="sniffer_send_share">用其他應用程式分享</string>
+    <string name="sniffer_send_share_desc">診斷摘要與記錄檔</string>
+    <string name="sniffer_send_screenshot">也可以擷取此畫面傳送。</string>
+    <string name="sniffer_send_subject">Sniffer 諮詢</string>
+    <string name="sniffer_send_body">請寫下發生了什麼情況：</string>
+    <string name="sniffer_send_copied">已複製。請貼到諮詢的地方。</string>
+    <!-- summary item names; values and codes stay in English -->
+    <string name="sniffer_rep_title">Sniffer 狀態</string>
+    <string name="sniffer_rep_verdict">判定</string>
+    <string name="sniffer_rep_mode">模式</string>
+    <string name="sniffer_rep_game">遊戲</string>
+    <string name="sniffer_rep_official">官方應用程式</string>
+    <string name="sniffer_rep_other">其他應用程式</string>
+    <string name="sniffer_rep_private_dns">私人DNS</string>
+    <string name="sniffer_rep_vpn_permission">VPN權限</string>
+    <string name="sniffer_rep_https">HTTPS擷取</string>
+    <string name="sniffer_rep_service">服務</string>
+    <string name="sniffer_rep_addon">附加元件</string>
+    <string name="sniffer_rep_connected">連線</string>
+    <string name="sniffer_rep_running">就緒</string>
+    <string name="sniffer_rep_page">頁面</string>
+    <string name="sniffer_rep_on_for">開啟時長</string>
+    <string name="sniffer_rep_reloads">重連</string>
+    <string name="sniffer_rep_last_delivery">最後傳遞</string>
+    <string name="sniffer_rep_none">無</string>
+    <string name="sniffer_rep_server">伺服器</string>
+    <string name="sniffer_rep_prefetch">預先登錄</string>
+    <string name="sniffer_rep_requests">請求</string>
+    <string name="sniffer_rep_responses">回應</string>
+    <string name="sniffer_rep_delivered">傳遞</string>
+    <string name="sniffer_rep_undelivered">未傳遞</string>
+    <string name="sniffer_rep_recent">最近</string>
+    <string name="sniffer_rep_last_stop">上次停止</string>
 </resources>

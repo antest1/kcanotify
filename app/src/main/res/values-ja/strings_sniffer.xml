@@ -114,4 +114,47 @@
     <string name="sniffer_ev_mitm_tls_error">ゲームサーバーとのHTTPS接続に失敗しました</string>
     <string name="sniffer_ev_mitm_error">HTTPSキャプチャアドオンがエラーを報告しました</string>
     <string name="sniffer_ev_vpn_cmd">スニファーのコマンド</string>
+
+    <!-- sending to the developer -->
+    <string name="sniffer_contact_title">問い合わせ用の情報</string>
+    <string name="sniffer_contact_guide">解決しない場合は、この画面をスクリーンショットするか、下のボタンで開発者に送ってください。</string>
+    <string name="sniffer_send">開発者に送る</string>
+    <string name="sniffer_send_privacy">自分で送るときだけ送信され、自動では送信されません。スニファーの動作記録（アプリ・端末の情報、ゲームサーバーの識別名、通信の種類と時刻）が含まれ、ゲームのアカウント情報（トークン）やゲームの内容は含まれません。</string>
+    <string name="sniffer_send_email">開発者にメールを送る（推奨）</string>
+    <string name="sniffer_send_email_desc">診断の要約とログファイルが入ります</string>
+    <string name="sniffer_send_copy">要約をコピー</string>
+    <string name="sniffer_send_copy_desc">問い合わせ先に貼り付け</string>
+    <string name="sniffer_send_share">他のアプリで共有</string>
+    <string name="sniffer_send_share_desc">診断の要約とログファイル</string>
+    <string name="sniffer_send_screenshot">この画面のスクリーンショットを送っても大丈夫です。</string>
+    <string name="sniffer_send_subject">スニファーの問い合わせ</string>
+    <string name="sniffer_send_body">どんな状況か書いてください：</string>
+    <string name="sniffer_send_copied">コピーしました。問い合わせ先に貼り付けてください。</string>
+    <!-- summary item names; values and codes stay in English -->
+    <string name="sniffer_rep_title">スニファーの状態</string>
+    <string name="sniffer_rep_verdict">判定</string>
+    <string name="sniffer_rep_mode">モード</string>
+    <string name="sniffer_rep_game">ゲーム</string>
+    <string name="sniffer_rep_official">公式アプリ</string>
+    <string name="sniffer_rep_other">他のアプリ</string>
+    <string name="sniffer_rep_private_dns">プライベートDNS</string>
+    <string name="sniffer_rep_vpn_permission">VPN権限</string>
+    <string name="sniffer_rep_https">HTTPSキャプチャ</string>
+    <string name="sniffer_rep_service">サービス</string>
+    <string name="sniffer_rep_addon">アドオン</string>
+    <string name="sniffer_rep_connected">接続</string>
+    <string name="sniffer_rep_running">準備</string>
+    <string name="sniffer_rep_page">ページ</string>
+    <string name="sniffer_rep_on_for">オンの時間</string>
+    <string name="sniffer_rep_reloads">再接続</string>
+    <string name="sniffer_rep_last_delivery">最終送信</string>
+    <string name="sniffer_rep_none">なし</string>
+    <string name="sniffer_rep_server">サーバー</string>
+    <string name="sniffer_rep_prefetch">事前登録</string>
+    <string name="sniffer_rep_requests">リクエスト</string>
+    <string name="sniffer_rep_responses">レスポンス</string>
+    <string name="sniffer_rep_delivered">送信</string>
+    <string name="sniffer_rep_undelivered">未送信</string>
+    <string name="sniffer_rep_recent">最近</string>
+    <string name="sniffer_rep_last_stop">前回の停止</string>
 </resources>

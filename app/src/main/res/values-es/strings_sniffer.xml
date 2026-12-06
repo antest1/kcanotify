@@ -114,4 +114,47 @@
     <string name="sniffer_ev_mitm_tls_error">Falló la conexión HTTPS con el servidor del juego</string>
     <string name="sniffer_ev_mitm_error">El complemento de captura HTTPS informó un error</string>
     <string name="sniffer_ev_vpn_cmd">Comando del sniffer</string>
+
+    <!-- sending to the developer -->
+    <string name="sniffer_contact_title">Información para consultas</string>
+    <string name="sniffer_contact_guide">Si no se resuelve, haz una captura de esta pantalla o envíala al desarrollador con el botón de abajo.</string>
+    <string name="sniffer_send">Enviar al desarrollador</string>
+    <string name="sniffer_send_privacy">Solo se envía cuando lo envías tú; nunca de forma automática. Contiene la actividad del sniffer (datos de la app y del dispositivo, nombres de los servidores del juego, tipos y horas de la comunicación), pero no la información de tu cuenta del juego (token) ni el contenido del juego.</string>
+    <string name="sniffer_send_email">Enviar un correo al desarrollador (recomendado)</string>
+    <string name="sniffer_send_email_desc">Con el resumen y el archivo de registro</string>
+    <string name="sniffer_send_copy">Copiar el resumen</string>
+    <string name="sniffer_send_copy_desc">Pégalo donde hagas la consulta</string>
+    <string name="sniffer_send_share">Compartir con otra app</string>
+    <string name="sniffer_send_share_desc">El resumen y el archivo de registro</string>
+    <string name="sniffer_send_screenshot">También puedes enviar una captura de esta pantalla.</string>
+    <string name="sniffer_send_subject">Consulta sobre el sniffer</string>
+    <string name="sniffer_send_body">Cuéntanos qué pasó:</string>
+    <string name="sniffer_send_copied">Copiado. Pégalo donde hagas la consulta.</string>
+    <!-- summary item names; values and codes stay in English -->
+    <string name="sniffer_rep_title">Estado del sniffer</string>
+    <string name="sniffer_rep_verdict">Resultado</string>
+    <string name="sniffer_rep_mode">Modo</string>
+    <string name="sniffer_rep_game">Juego</string>
+    <string name="sniffer_rep_official">app oficial</string>
+    <string name="sniffer_rep_other">otra app</string>
+    <string name="sniffer_rep_private_dns">DNS privado</string>
+    <string name="sniffer_rep_vpn_permission">Permiso VPN</string>
+    <string name="sniffer_rep_https">Captura HTTPS</string>
+    <string name="sniffer_rep_service">Servicio</string>
+    <string name="sniffer_rep_addon">Complemento</string>
+    <string name="sniffer_rep_connected">conectado</string>
+    <string name="sniffer_rep_running">listo</string>
+    <string name="sniffer_rep_page">página</string>
+    <string name="sniffer_rep_on_for">Encendido</string>
+    <string name="sniffer_rep_reloads">Reconexiones</string>
+    <string name="sniffer_rep_last_delivery">Última entrega</string>
+    <string name="sniffer_rep_none">ninguna</string>
+    <string name="sniffer_rep_server">Servidor</string>
+    <string name="sniffer_rep_prefetch">Precargados</string>
+    <string name="sniffer_rep_requests">Solicitudes</string>
+    <string name="sniffer_rep_responses">Respuestas</string>
+    <string name="sniffer_rep_delivered">Entregados</string>
+    <string name="sniffer_rep_undelivered">no entregados</string>
+    <string name="sniffer_rep_recent">Reciente</string>
+    <string name="sniffer_rep_last_stop">Última parada</string>
 </resources>
