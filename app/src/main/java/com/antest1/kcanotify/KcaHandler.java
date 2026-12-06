@@ -112,6 +112,6 @@ public class KcaHandler implements Runnable {
 
         handler.sendMessage(msg);
         if (sniffer) KcaSnifferLog.get().count(KcaSnifferLog.Counter.SENT_TO_HANDLER);
-        Log.e("KCA", "Data Processed: " + url);
+        Log.d("KCA", "Data Processed: " + url);
     }
 }

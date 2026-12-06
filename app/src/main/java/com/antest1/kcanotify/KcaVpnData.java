@@ -186,9 +186,9 @@ public class KcaVpnData {
             if (source != null && target != null) {
                 String saddrstr = new String(source);
                 String taddrstr = new String(target);
-                Log.e("KCAV", KcaUtils.format("getDataFromNative[%d] %s:%d => %s:%d (%d)", type, saddrstr, sport, taddrstr, tport, size));
+                Log.d("KCAV", KcaUtils.format("getDataFromNative[%d] %s:%d => %s:%d (%d)", type, saddrstr, sport, taddrstr, tport, size));
             } else {
-                Log.e("KCAV", KcaUtils.format("getDataFromNative[%d] %d MitM %d => %d (%d)", type, tstamp, sport, tport, size));
+                Log.d("KCAV", KcaUtils.format("getDataFromNative[%d] %d MitM %d => %d (%d)", type, tstamp, sport, tport, size));
             }
 
             if (type == REQUEST) {
@@ -242,7 +242,7 @@ public class KcaVpnData {
                         if (contentType.equals("text/plain")) log.count(KcaSnifferLog.Counter.RES_UNMATCHED);
                     } else {
                         requestUri = requestUriMap.get(tstamp);
-                        Log.e("KCAV", KcaUtils.format("%d %s", tstamp, requestUri));
+                        Log.d("KCAV", KcaUtils.format("%d %s", tstamp, requestUri));
                         byte[] requestBody = ArrayUtils.toPrimitive(requestDataMap.get(tstamp));
                         if (requestBody == null) requestBody = new byte[]{};
 
