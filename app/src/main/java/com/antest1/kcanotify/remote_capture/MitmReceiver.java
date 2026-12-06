@@ -187,7 +187,7 @@ public class MitmReceiver implements Runnable, MitmListener {
 
                 if(header == null) {
                     // received when the addon is stopped
-                    KcaVpnService.stop(VPN_STOP_REASON, mContext);
+                    KcaVpnService.stop(VPN_STOP_REASON, KcaVpnService.CAUSE_MITM_EOF, mContext);
                     break;
                 }
 
@@ -201,7 +201,7 @@ public class MitmReceiver implements Runnable, MitmListener {
                     msg_len = h.length;
                 } catch (IllegalArgumentException e) {
                     // CaptureService.requireInstance().reportError("[BUG] Invalid header received from the mitm plugin");
-                    KcaVpnService.stop(VPN_STOP_REASON, mContext);
+                    KcaVpnService.stop(VPN_STOP_REASON, KcaVpnService.CAUSE_MITM_BAD_HEADER, mContext);
                     break;
                 }
 
@@ -340,7 +340,7 @@ public class MitmReceiver implements Runnable, MitmListener {
             // The certificate has been uninstalled from the system
             MitmUtils.showToastLong(mContext, R.string.cert_reinstall_required);
             MitmAddon.setDecryptionSetupDone(mContext, false);
-            KcaVpnService.stop(VPN_STOP_REASON, mContext);
+            KcaVpnService.stop(VPN_STOP_REASON, KcaVpnService.CAUSE_MITM_CA_MISSING, mContext);
             return;
         }
 
@@ -366,6 +366,6 @@ public class MitmReceiver implements Runnable, MitmListener {
     @Override
     public void onMitmServiceDisconnect() {
         // Stop the capture if running, CaptureService will call MitmReceiver::stop
-        KcaVpnService.stop(VPN_STOP_REASON, mContext);
+        KcaVpnService.stop(VPN_STOP_REASON, KcaVpnService.CAUSE_MITM_DISCONNECTED, mContext);
     }
 }

@@ -65,6 +65,24 @@ public class KcaSnifferLogTest {
     }
 
     @Test
+    public void anOldServiceDoesNotEndTheNextSession() {
+        KcaSnifferLog log = newLog();
+        long first = log.startSession(KcaSnifferLog.MODE_VPN);
+        log.noteStopCause(KcaSnifferLog.CAUSE_USER_TOGGLE);
+        log.endSession(first);
+        org.junit.Assert.assertFalse(log.isSessionOpen());
+        long second = log.startSession(KcaSnifferLog.MODE_VPN);
+        org.junit.Assert.assertNotEquals(first, second);
+        // the stop of the first service comes late
+        log.endSession(first);
+        org.junit.Assert.assertTrue(log.isSessionOpen());
+        log.endSession(0);
+        org.junit.Assert.assertTrue(log.isSessionOpen());
+        log.endSession(second);
+        org.junit.Assert.assertFalse(log.isSessionOpen());
+    }
+
+    @Test
     public void ringKeepsTheLatestEvents() {
         KcaSnifferLog log = newLog();
         for (int i = 0; i < KcaSnifferLog.RING_SIZE + 50; i++) {
@@ -179,7 +197,7 @@ public class KcaSnifferLogTest {
         log.startSession(KcaSnifferLog.MODE_VPN);
         log.noteStopCause(KcaSnifferLog.CAUSE_USER_TOGGLE);
         log.noteStopCause("mitm_eof");
-        log.endSession();
+        assertFalse(log.endSession());
         log.endSession();
         int started = 0, stopped = 0;
         for (KcaSnifferLog.Entry e : log.snapshot().recent) {
@@ -202,7 +220,8 @@ public class KcaSnifferLogTest {
         KcaSnifferLog log = newLog();
         log.startSession(KcaSnifferLog.MODE_MITM);
         log.noteStopCause("vpn_revoked");
-        log.endSession();
+        assertTrue(log.endSession());
+        assertFalse(log.endSession());
         assertTrue(log.snapshot().hasUnseenUnexpectedStop());
         log.acknowledge();
         SnifferSnapshot s = log.snapshot();
@@ -309,6 +328,20 @@ public class KcaSnifferLogTest {
         assertTrue(lines.get(0).endsWith(" a"));
         assertTrue(lines.get(1).endsWith(" b"));
         assertTrue(lines.get(2).endsWith(" c"));
+    }
+
+    @Test
+    public void countersResetWithANewSession() {
+        KcaSnifferLog log = newLog();
+        log.startSession(KcaSnifferLog.MODE_VPN);
+        log.count(KcaSnifferLog.Counter.RELOADS);
+        log.count(KcaSnifferLog.Counter.RELOADS);
+        assertEquals(2, log.snapshot().get(KcaSnifferLog.Counter.RELOADS));
+        log.endSession();
+        String summary = log.snapshot().recent.get(0).detail;
+        assertTrue(summary, summary.contains("counters=reloads:2"));
+        log.startSession(KcaSnifferLog.MODE_VPN);
+        assertEquals(0, log.snapshot().get(KcaSnifferLog.Counter.RELOADS));
     }
 
     @Test

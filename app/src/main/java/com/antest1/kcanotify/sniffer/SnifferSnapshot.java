@@ -20,6 +20,12 @@ public class SnifferSnapshot {
     public boolean acknowledged = true;
     public long lastNotifyTime;
 
+    public long[] counters = new long[KcaSnifferLog.Counter.values().length];
+
+    public long get(KcaSnifferLog.Counter c) {
+        return counters[c.ordinal()];
+    }
+
     /** Newest first. */
     public List<KcaSnifferLog.Entry> recent = new ArrayList<>();
 
