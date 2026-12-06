@@ -69,6 +69,10 @@ public final class KcaSnifferLog {
     /** An API request with nothing delivered to the service for this long is a problem. */
     public static final long NO_DATA_MS = 2 * 60 * 1000L;
     static final long CHECKPOINT_MS = 60 * 60 * 1000L;
+    // game connections without a request that make a problem; a preconnect opens one or two
+    static final int CONN_WITHOUT_REQUEST = 3;
+    // game connections this far apart are not of one visit of the game
+    static final long CONN_QUIET_MS = 10 * 60 * 1000L;
 
     static final String FULL_LOG = "sniffer_log";
     static final String IMPORTANT_LOG = "sniffer_important";
@@ -80,7 +84,9 @@ public final class KcaSnifferLog {
             "kc_server_seen", "first_api", "kc_hosts_prefetched"));
     // repeated WARN events written once, then as "×N"
     private static final Set<String> FOLDED_CODES = new HashSet<>(Arrays.asList(
-            "mitm_tls_error", "mitm_http_error", "mitm_tcp_error", "mitm_addon_log"));
+            "mitm_tls_error", "mitm_http_error", "mitm_tcp_error", "mitm_addon_log",
+            // every reload tries again while the network is down
+            "kc_hosts_prefetch_failed"));
 
     /** Counted without a log line each time; reset when a session starts. */
     public enum Counter {
@@ -106,7 +112,11 @@ public final class KcaSnifferLog {
         DROPPED_SVC_GONE("dropped_svc_gone"),
         DROPPED_SVC_OFF("dropped_svc_off"),
         PASSIVE_RECEIVED("passive_received"),
-        PASSIVE_CURSOR_NULL("passive_cursor_null");
+        PASSIVE_CURSOR_NULL("passive_cursor_null"),
+        CONN_TOTAL("conn_total"),
+        CONN_MATCHED("conn_matched"),
+        PREFETCH_REGISTERED("prefetch_registered"),
+        PREFETCH_FAILED_HOSTS("prefetch_failed_hosts");
 
         public final String key;
 
@@ -260,6 +270,11 @@ public final class KcaSnifferLog {
     private volatile long firstApiTime = 0;
     private volatile long problemSince = 0;
     private volatile long lastPassiveTime = 0;
+    private volatile long connPendingSince = 0;
+    private long connPendingLast = 0;
+    private int connPendingCount = 0;
+    private int prefetchHostsOk = -1;
+    private int prefetchHostsTotal = 0;
     private int problemEpisodes = 0;
     private long lastCheckpointTime = 0;
     private long[] checkpointBase = new long[Counter.values().length];
@@ -348,6 +363,10 @@ public final class KcaSnifferLog {
 
     public void count(Counter c) {
         counters.incrementAndGet(c.ordinal());
+    }
+
+    public void add(Counter c, long n) {
+        counters.addAndGet(c.ordinal(), n);
     }
 
     public long counter(Counter c) {
@@ -466,6 +485,8 @@ public final class KcaSnifferLog {
             firstApiTime = 0;
             problemSince = 0;
             problemEpisodes = 0;
+            connPendingSince = 0;
+            connPendingCount = 0;
             lastCheckpointTime = sessionStart;
             checkpointBase = new long[counters.length()];
             if (ticker != null) watchCancel = ticker.every(WATCH_PERIOD_MS, this::checkWatch);
@@ -488,6 +509,9 @@ public final class KcaSnifferLog {
     private void setModeLocked(String newMode) {
         if (newMode.equals(mode)) return;
         mode = newMode;
+        // the connection watch is for MITM mode only
+        connPendingSince = 0;
+        connPendingCount = 0;
         setKey("sniffer_mode", newMode);
         if (sessionOpen) writeState();
     }
@@ -559,6 +583,7 @@ public final class KcaSnifferLog {
             mitmStage = MitmStage.NONE;
             problemSince = 0;
             undeliveredSince = 0;
+            connPendingSince = 0;
             if (watchCancel != null) {
                 watchCancel.run();
                 watchCancel = null;
@@ -702,6 +727,51 @@ public final class KcaSnifferLog {
         }
     }
 
+    /**
+     * A connection opened through the tunnel. In MITM mode, game connections that bring no request
+     * for a while mean the addon does not pass them on.
+     */
+    public void connection(boolean matched) {
+        count(Counter.CONN_TOTAL);
+        if (!matched) return;
+        count(Counter.CONN_MATCHED);
+        gameTraffic("connect");
+        if (!sessionOpen) return;
+        synchronized (lock) {
+            if (!MODE_MITM.equals(mode)) return;
+            long now = clock.getAsLong();
+            if (connPendingSince == 0) {
+                connPendingSince = now;
+                connPendingCount = 0;
+            }
+            connPendingLast = now;
+            connPendingCount++;
+        }
+    }
+
+    /** A request of a game server reached the app. */
+    public void request() {
+        count(Counter.REQ_TOTAL);
+        connPendingSince = 0;
+        gameTraffic("request");
+    }
+
+    /** The end of a round of the address prefetch (see {@link KcaHostPrefetch}). */
+    public void prefetchDone(int hostsOk, int hostsTotal, int ips, long millis) {
+        add(Counter.PREFETCH_REGISTERED, ips);
+        add(Counter.PREFETCH_FAILED_HOSTS, hostsTotal - hostsOk);
+        synchronized (lock) {
+            prefetchHostsOk = hostsOk;
+            prefetchHostsTotal = hostsTotal;
+            if (hostsOk > 0) {
+                addEntry(Level.INFO, "kc_hosts_prefetched",
+                        "hosts=" + hostsOk + "/" + hostsTotal + " ips=" + ips + " ms=" + millis, null);
+            } else {
+                addEntry(Level.WARN, "kc_hosts_prefetch_failed", "hosts=0/" + hostsTotal + " ms=" + millis, null);
+            }
+        }
+    }
+
     /** A game API request; it counts as undelivered until the service gets something. */
     public void apiRequest() {
         count(Counter.REQ_API);
@@ -746,6 +816,7 @@ public final class KcaSnifferLog {
             // the packet path writes these without the lock: each is read once
             long undelivered = undeliveredSince;
             long traffic = lastGameTraffic;
+            long connPending = connPendingSince;
             if (undelivered != 0 && now - undelivered >= NO_DATA_MS) {
                 if (traffic > undelivered) {
                     // only while the game still talks to its server
@@ -754,6 +825,17 @@ public final class KcaSnifferLog {
                     // cut off by a network loss, a closed game or a suspended device: no response
                     // comes and it is no problem. Forgotten, so the next visit of the game starts anew
                     undeliveredSince = 0;
+                }
+            }
+            if (connPending != 0 && now - connPending >= NO_DATA_MS) {
+                if (connPendingCount >= CONN_WITHOUT_REQUEST) {
+                    if (problemSince == 0) {
+                        startProblemLocked(now, "conn");
+                        connPendingSince = 0;
+                    }
+                } else if (now - connPendingLast >= CONN_QUIET_MS) {
+                    // too few and none for long: the game went away, the next ones count anew
+                    connPendingSince = 0;
                 }
             }
             if (now - lastCheckpointTime >= CHECKPOINT_MS) {
@@ -819,6 +901,8 @@ public final class KcaSnifferLog {
             s.problemSince = problemSince;
             s.problemEpisodes = problemEpisodes;
             s.lastPassiveTime = lastPassiveTime;
+            s.prefetchHostsOk = prefetchHostsOk;
+            s.prefetchHostsTotal = prefetchHostsTotal;
             s.counters = new long[counters.length()];
             for (int i = 0; i < counters.length(); i++) s.counters[i] = counters.get(i);
             s.recent = new ArrayList<>(ring);

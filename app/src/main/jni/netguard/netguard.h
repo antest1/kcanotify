@@ -192,6 +192,7 @@ struct tcp_session {
 
     uint8_t state;
     uint8_t socks5;
+    uint8_t proxied; // the socket was opened to the SOCKS5 proxy
     struct segment *forward;
 };
 
@@ -345,6 +346,7 @@ typedef struct dhcp_packet {
 // Kca-defined
 #define KCA_REQUEST 1
 #define KCA_RESPONSE 2
+#define KCA_CONNECT 3
 
 
 // Prototypes
@@ -452,7 +454,7 @@ int open_udp_socket(const struct arguments *args,
                     const struct udp_session *cur, const struct allowed *redirect);
 
 int open_tcp_socket(const struct arguments *args,
-                    const struct tcp_session *cur, const struct allowed *redirect);
+                    struct tcp_session *cur, const struct allowed *redirect);
 
 int32_t get_local_port(const int sock);
 

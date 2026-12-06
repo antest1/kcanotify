@@ -846,6 +846,11 @@ int check_packet_addr(const struct arguments *args, int type, char* saddr, char*
 
     method_callback = (*env)->GetStaticMethodID(env, clsData, "containsKcaServer", "(I[B[B[B)I");
     int result = (*env)->CallStaticIntMethod(env, clsData, method_callback, type, s, t, NULL);
+    // called at every socket open: a pending exception would abort the next JNI call
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        result = 0;
+    }
     (*env)->DeleteLocalRef(env, s);
     (*env)->DeleteLocalRef(env, t);
 
