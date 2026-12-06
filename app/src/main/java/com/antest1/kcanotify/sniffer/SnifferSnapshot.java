@@ -26,6 +26,15 @@ public class SnifferSnapshot {
     public String caState;
     public String mitmAddonVersion;
 
+    public long lastDispatched;
+    public long undeliveredSince;
+    public long lastGameTraffic;
+    public long kcServerSeenTime;
+    public long firstApiTime;
+    public long problemSince;
+    public int problemEpisodes;
+    public long lastPassiveTime;
+
     public long[] counters = new long[KcaSnifferLog.Counter.values().length];
 
     public long get(KcaSnifferLog.Counter c) {
