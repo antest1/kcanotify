@@ -306,11 +306,8 @@ void check_tcp_socket(const struct arguments *args,
                 if (ev->events & EPOLLOUT) {
                     log_android(ANDROID_LOG_INFO, "%s connected", session);
 
-                    int socks5_flag = *socks5_addr && socks5_port;
-                    if (args->use_tls) {
-                        int kca_check = check_packet_addr(args, KCA_REQUEST, source, dest);
-                        socks5_flag = socks5_flag && kca_check;
-                    }
+                    // decided when the socket was opened: the server list may change in between
+                    int socks5_flag = s->tcp.proxied;
                     log_android(ANDROID_LOG_INFO, "[C] check_tcp_socket: %s -> %s: %d %d",
                                 source, dest, args->use_tls, socks5_flag);
 
@@ -765,6 +762,7 @@ jboolean handle_tcp(const struct arguments *args,
             s->tcp.dest = tcphdr->dest;
             s->tcp.state = TCP_LISTEN;
             s->tcp.socks5 = SOCKS5_NONE;
+            s->tcp.proxied = 0;
             s->tcp.forward = NULL;
             s->next = NULL;
 
@@ -1046,7 +1044,7 @@ void queue_tcp(const struct arguments *args,
 }
 
 int open_tcp_socket(const struct arguments *args,
-                    const struct tcp_session *cur, const struct allowed *redirect) {
+                    struct tcp_session *cur, const struct allowed *redirect) {
     int sock;
     int version;
     char source[INET6_ADDRSTRLEN + 1];
@@ -1060,10 +1058,12 @@ int open_tcp_socket(const struct arguments *args,
               dest, sizeof(dest));
 
     int socks5_flag = *socks5_addr && socks5_port;
+    // counted in both modes; only the TLS mode sends the game connections to the proxy
+    int kca_check = check_packet_addr(args, KCA_CONNECT, source, dest);
     if (args->use_tls) {
-        int kca_check = check_packet_addr(args, KCA_REQUEST, source, dest);
         socks5_flag = socks5_flag && kca_check;
     }
+    cur->proxied = (uint8_t) (socks5_flag ? 1 : 0);
     log_android(ANDROID_LOG_INFO, "[C] open_tcp_socket: %s -> %s: %d %d",
                 source, dest, args->use_tls, socks5_flag);
 

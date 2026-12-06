@@ -140,6 +140,61 @@ public class SnifferWatchTest {
     }
 
     @Test
+    public void mitmGameConnectionsWithoutRequestsAreAProblem() {
+        log.startSession(KcaSnifferLog.MODE_MITM);
+        log.connection(false);
+        log.connection(true);
+        assertEquals("via=connect after=0s", find("kc_server_seen").detail);
+        log.connection(true);
+        advance(KcaSnifferLog.NO_DATA_MS);
+        // two connections can be a preconnect
+        assertNull(find("no_api_after_server"));
+        log.connection(true);
+        advance(30_000);
+        assertTrue(find("no_api_after_server").detail.startsWith("via=conn "));
+        assertEquals(3, log.counter(KcaSnifferLog.Counter.CONN_MATCHED));
+        assertEquals(4, log.counter(KcaSnifferLog.Counter.CONN_TOTAL));
+    }
+
+    @Test
+    public void aGameConnectionLongAgoDoesNotCountWithLaterOnes() {
+        log.startSession(KcaSnifferLog.MODE_MITM);
+        log.connection(true);
+        advance(KcaSnifferLog.CONN_QUIET_MS);
+        // the game is opened again; its requests are about to come
+        log.connection(true);
+        log.connection(true);
+        advance(30_000);
+        assertNull(find("no_api_after_server"));
+    }
+
+    @Test
+    public void connectionsWithRequestsOrInVpnModeAreNoProblem() {
+        log.startSession(KcaSnifferLog.MODE_MITM);
+        for (int i = 0; i < 5; i++) log.connection(true);
+        log.request();
+        advance(KcaSnifferLog.NO_DATA_MS + 30_000);
+        assertNull(find("no_api_after_server"));
+
+        log.noteStopCause(KcaSnifferLog.CAUSE_USER_TOGGLE);
+        log.endSession();
+        log.startSession(KcaSnifferLog.MODE_VPN);
+        for (int i = 0; i < 5; i++) log.connection(true);
+        advance(KcaSnifferLog.NO_DATA_MS + 30_000);
+        assertNull(find("no_api_after_server"));
+    }
+
+    @Test
+    public void switchingToVpnModeDropsTheConnectionWatch() {
+        log.startSession(KcaSnifferLog.MODE_MITM);
+        for (int i = 0; i < 5; i++) log.connection(true);
+        // a reload with HTTPS capture turned off keeps the session
+        log.startSession(KcaSnifferLog.MODE_VPN);
+        advance(KcaSnifferLog.NO_DATA_MS + 30_000);
+        assertNull(find("no_api_after_server"));
+    }
+
+    @Test
     public void deliveredRequestsAreNoProblem() {
         log.startSession(KcaSnifferLog.MODE_MITM);
         for (int i = 0; i < 10; i++) {

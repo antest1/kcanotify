@@ -29,6 +29,7 @@ import android.os.Process;
 import android.util.Pair;
 
 import com.antest1.kcanotify.remote_capture.MitmReceiver;
+import com.antest1.kcanotify.sniffer.KcaHostPrefetch;
 import com.antest1.kcanotify.sniffer.KcaSnifferLog;
 import com.antest1.kcanotify.sniffer.MitmStartWatch;
 import com.antest1.kcanotify.sniffer.SnifferSnapshot;
@@ -580,12 +581,15 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
 
         // DNS address
         //if (filter)
+        List<InetAddress> tunnelDns = new ArrayList<>();
         for (InetAddress dns : getDns(KcaVpnService.this)) {
             if (ip6 || dns instanceof Inet4Address) {
                 Log.i(TAG, "dns=" + dns);
                 builder.addDnsServer(dns);
+                tunnelDns.add(dns);
             }
         }
+        KcaVpnData.setDnsServers(tunnelDns);
 
         // Subnet routing
         List<IPUtil.CIDR> listExclude = new ArrayList<>();
@@ -826,7 +830,12 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
         boolean socks5_enable = prefs.getBoolean("socks5_enable", false);
         boolean tls_enabled = prefs.getBoolean(PREF_USE_TLS_DECRYPTION, false);
         // a new session, or the same one in the mode of the current setting
-        snifferSessionId = snifferLog.startSession(tls_enabled ? KcaSnifferLog.MODE_MITM : KcaSnifferLog.MODE_VPN);
+        long sessionId = snifferLog.startSession(tls_enabled ? KcaSnifferLog.MODE_MITM : KcaSnifferLog.MODE_VPN);
+        boolean newSession = sessionId != snifferSessionId;
+        snifferSessionId = sessionId;
+        // game server addresses for the addon, in case the game's DNS queries skip the tunnel;
+        // in the background, and on a reload only when the last one is old
+        if (tls_enabled) KcaHostPrefetch.start(this, newSession);
         if (tls_enabled) startMitmReceiver();
 
         int port = 0;

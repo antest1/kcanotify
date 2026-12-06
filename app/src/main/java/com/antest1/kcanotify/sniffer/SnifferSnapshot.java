@@ -34,6 +34,9 @@ public class SnifferSnapshot {
     public long problemSince;
     public int problemEpisodes;
     public long lastPassiveTime;
+    /** Hosts found in the last address prefetch; -1 before the first one. */
+    public int prefetchHostsOk;
+    public int prefetchHostsTotal;
 
     public long[] counters = new long[KcaSnifferLog.Counter.values().length];
 
