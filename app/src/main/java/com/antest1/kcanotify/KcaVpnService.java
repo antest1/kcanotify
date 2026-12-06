@@ -30,6 +30,7 @@ import android.util.Pair;
 
 import com.antest1.kcanotify.remote_capture.MitmReceiver;
 import com.antest1.kcanotify.sniffer.KcaSnifferLog;
+import com.antest1.kcanotify.sniffer.MitmStartWatch;
 import com.antest1.kcanotify.sniffer.SnifferSnapshot;
 import com.antest1.kcanotify.sniffer.SnifferText;
 import com.google.gson.JsonArray;
@@ -123,6 +124,8 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
     private final KcaSnifferLog snifferLog = KcaSnifferLog.get();
     // the session this service started
     private volatile long snifferSessionId = 0;
+    private final MitmStartWatch mitmStartWatch = new MitmStartWatch(snifferLog,
+            (task, delay) -> KcaSnifferLog.watchExecutor().schedule(task, delay, java.util.concurrent.TimeUnit.MILLISECONDS));
     // why the last establish() gave no tunnel, for the log
     private String lastEstablishError = null;
     // the cause of the stop asked last, for a stop command that is lost with the service
@@ -392,6 +395,7 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
         }
 
         private void stop() {
+            mitmStartWatch.cancel();
             if (vpn != null) {
                 stopNative(vpn);
                 stopVPN(vpn);
@@ -492,6 +496,7 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
                 Log.e(TAG, ex.toString() + "\n" + Log.getStackTraceString(ex));
             }
             // the stop command may not run once the looper quits: the toggle follows the service
+            mitmStartWatch.cancel();
             String cause = askedStopCause;
             if (cause != null) snifferLog.noteStopCause(cause);
             endSnifferSession();
@@ -800,7 +805,12 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
         mitmPassword = KcaUtils.genRandomString(8);
         mMitmReceiver = new MitmReceiver(this, mitmUsername + ":" + mitmPassword);
         try {
-            if (!mMitmReceiver.start()) stop(VPN_STOP_REASON, CAUSE_MITM_BIND_FAILED, this);
+            if (mMitmReceiver.start()) {
+                // without the proxy the game cannot connect: stop instead of keeping it blocked
+                mitmStartWatch.start(() -> stop(VPN_STOP_REASON, MitmStartWatch.CAUSE_MITM_START_TIMEOUT, this));
+            } else {
+                stop(VPN_STOP_REASON, CAUSE_MITM_BIND_FAILED, this);
+            }
         } catch (IOException e) {
             e.printStackTrace();
             stop(VPN_STOP_REASON, CAUSE_MITM_BIND_FAILED, this);

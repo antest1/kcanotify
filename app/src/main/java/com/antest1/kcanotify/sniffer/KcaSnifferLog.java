@@ -154,6 +154,25 @@ public final class KcaSnifferLog {
     }
 
     private static volatile KcaSnifferLog instance;
+    private static volatile java.util.concurrent.ScheduledExecutorService watchExecutor;
+
+    /** One thread for the sniffer's timed checks; the tasks only read state and post commands. */
+    public static java.util.concurrent.ScheduledExecutorService watchExecutor() {
+        java.util.concurrent.ScheduledExecutorService e = watchExecutor;
+        if (e == null) {
+            synchronized (KcaSnifferLog.class) {
+                if (watchExecutor == null) {
+                    watchExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
+                        Thread t = new Thread(r, "sniffer-watch");
+                        t.setDaemon(true);
+                        return t;
+                    });
+                }
+                e = watchExecutor;
+            }
+        }
+        return e;
+    }
 
     public static KcaSnifferLog get() {
         KcaSnifferLog log = instance;
