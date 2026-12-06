@@ -29,6 +29,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLongArray;
 import java.util.function.LongSupplier;
 
 /**
@@ -76,6 +77,17 @@ public final class KcaSnifferLog {
     // repeated WARN events written once, then as "×N"
     private static final Set<String> FOLDED_CODES = new HashSet<>(Arrays.asList(
             "mitm_tls_error", "mitm_http_error", "mitm_tcp_error", "mitm_addon_log"));
+
+    /** Counted without a log line each time; reset when a session starts. */
+    public enum Counter {
+        RELOADS("reloads");
+
+        public final String key;
+
+        Counter(String key) {
+            this.key = key;
+        }
+    }
 
     public interface Sink {
         void logcat(Level level, String message);
@@ -144,6 +156,7 @@ public final class KcaSnifferLog {
     private final Map<String, Fold> folds = new LinkedHashMap<>();
     private final Set<String> reportedCodes = new HashSet<>();
     private final Map<String, String> labels = new ConcurrentHashMap<>();
+    private final AtomicLongArray counters = new AtomicLongArray(Counter.values().length);
     private volatile File dir;
 
     // session state, guarded by lock
@@ -241,6 +254,14 @@ public final class KcaSnifferLog {
         }
     }
 
+    public void count(Counter c) {
+        counters.incrementAndGet(c.ordinal());
+    }
+
+    public long counter(Counter c) {
+        return counters.get(c.ordinal());
+    }
+
     public String sanitize(String text) {
         return SnifferText.sanitize(text, labels);
     }
@@ -327,12 +348,12 @@ public final class KcaSnifferLog {
 
     // ---- session ----
 
-    /** The tunnel was set up anew: a session runs until the sniffer stops. */
-    public void startSession(String newMode) {
+    /** The tunnel was set up anew: a session runs until the sniffer stops. Returns its id. */
+    public long startSession(String newMode) {
         synchronized (lock) {
             if (sessionOpen) {
                 setModeLocked(newMode);
-                return;
+                return sessionId;
             }
             sessionId++;
             sessionOpen = true;
@@ -342,11 +363,13 @@ public final class KcaSnifferLog {
             tunnelDeadCause = null;
             pendingStopCause = null;
             reportedCodes.clear();
+            for (int i = 0; i < counters.length(); i++) counters.set(i, 0);
             acknowledged = true;
             addEntry(Level.INFO, "vpn_started", "mode=" + newMode, null);
             setKey("sniffer_mode", newMode);
             setKey("sniffer_state", "running");
             writeState();
+            return sessionId;
         }
     }
 
@@ -396,10 +419,21 @@ public final class KcaSnifferLog {
         }
     }
 
-    /** Ends the session; calling it again does nothing. */
-    public void endSession() {
+    /**
+     * Ends the session of the given id only: a service that is going away must not end the
+     * session the next service has already started.
+     */
+    public boolean endSession(long id) {
         synchronized (lock) {
-            if (!sessionOpen) return;
+            if (!sessionOpen || id != sessionId) return false;
+            return endSession();
+        }
+    }
+
+    /** Ends the session; calling it again does nothing. True when it ended unexpectedly. */
+    public boolean endSession() {
+        synchronized (lock) {
+            if (!sessionOpen) return false;
             long now = clock.getAsLong();
             String cause = pendingStopCause != null ? pendingStopCause
                     : tunnelDeadCause != null ? tunnelDeadCause : CAUSE_UNKNOWN;
@@ -420,11 +454,31 @@ public final class KcaSnifferLog {
             setKey("sniffer_state", "stopped");
             setKey("sniffer_mode", MODE_OFF);
             writeState();
+            return unexpected;
         }
     }
 
     String sessionSummaryLocked(String cause, long duration) {
-        return "cause=" + cause + " duration=" + formatDuration(duration);
+        return "cause=" + cause + " duration=" + formatDuration(duration) + " counters=" + countersText();
+    }
+
+    /** The counters that are not zero, like "reloads:3,req_api:120". */
+    public String countersText() {
+        StringBuilder sb = new StringBuilder();
+        for (Counter c : Counter.values()) {
+            long v = counters.get(c.ordinal());
+            if (v == 0) continue;
+            if (sb.length() > 0) sb.append(',');
+            sb.append(c.key).append(':').append(v);
+        }
+        return sb.length() == 0 ? "-" : sb.toString();
+    }
+
+    /** A stop cause is already noted, e.g. the VPN was revoked and the native loop exits next. */
+    public boolean hasPendingStopCause() {
+        synchronized (lock) {
+            return pendingStopCause != null;
+        }
     }
 
     /** The user opened the status screen: an unexpected stop is no longer shown in red. */
@@ -449,6 +503,13 @@ public final class KcaSnifferLog {
         }
     }
 
+    /** The session of the given id is still open. */
+    public boolean isSessionOpen(long id) {
+        synchronized (lock) {
+            return sessionOpen && id == sessionId;
+        }
+    }
+
     // ---- snapshot ----
 
     public SnifferSnapshot snapshot() {
@@ -466,6 +527,8 @@ public final class KcaSnifferLog {
             s.lastStopUnexpected = lastStopUnexpected;
             s.acknowledged = acknowledged;
             s.lastNotifyTime = lastNotifyTime;
+            s.counters = new long[counters.length()];
+            for (int i = 0; i < counters.length(); i++) s.counters[i] = counters.get(i);
             s.recent = new ArrayList<>(ring);
             Collections.reverse(s.recent);
             return s;

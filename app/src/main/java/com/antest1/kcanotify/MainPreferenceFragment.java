@@ -1,5 +1,7 @@
 package com.antest1.kcanotify;
 
+import com.antest1.kcanotify.sniffer.KcaSnifferLog;
+
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
@@ -490,7 +492,7 @@ public class MainPreferenceFragment extends PreferenceFragmentCompat implements
             String val = (String) newValue;
             if (Integer.parseInt(val) == SNIFFER_PASSIVE) {
                 if (prefs.getBoolean(PREF_VPN_ENABLED, false)) {
-                    KcaVpnService.stop(VPN_STOP_REASON, getActivity());
+                    KcaVpnService.stop(VPN_STOP_REASON, KcaSnifferLog.CAUSE_PASSIVE_MODE, getActivity());
                     prefs.edit().putBoolean(PREF_VPN_ENABLED, false).commit();
                 }
                 setActiveSnifferSettingEnabled(false);
