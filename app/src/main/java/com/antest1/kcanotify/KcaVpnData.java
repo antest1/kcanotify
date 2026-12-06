@@ -2,6 +2,7 @@ package com.antest1.kcanotify;
 
 
 import android.os.Handler;
+import android.os.SystemClock;
 import android.util.Log;
 
 import com.antest1.kcanotify.sniffer.KcaHostPrefetch;
@@ -15,7 +16,6 @@ import java.net.URL;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -52,17 +52,31 @@ public class KcaVpnData {
     // also written by the address prefetch thread
     private static Set<String> prefixCheckList = ConcurrentHashMap.newKeySet();
     private static ExecutorService executorService = Executors.newSingleThreadExecutor();
-    private static final Map<Long, String> requestUriMap = new HashMap<>();
-    private static final Map<Long, byte[]> requestDataMap = new HashMap<>();
     private static volatile Set<InetAddress> dnsServers = Collections.emptySet();
+    // a request that gets no response (the network went away, the game closed) is dropped then
+    private static final long REQUEST_EXPIRY_MS = 2 * 60 * 1000L;
+    // requests waiting for their response, by the timestamp of the native code or the addon;
+    // the tunnel and the addon threads add them, the main thread clears them
+    private static final Map<Long, PendingRequest> pendingRequests = new ConcurrentHashMap<>();
+
+    private static final class PendingRequest {
+        final String uri;
+        final byte[] body;
+        final long time;
+
+        PendingRequest(String uri, byte[] body, long time) {
+            this.uri = uri;
+            this.body = body;
+            this.time = time;
+        }
+    }
 
     public static void setHandler(Handler h) {
         handler = h;
     }
 
     public static void initVpnDataQueue() {
-        requestUriMap.clear();
-        requestDataMap.clear();
+        pendingRequests.clear();
     }
 
     public static void setExternalFilter(boolean use_ext) {
@@ -200,8 +214,9 @@ public class KcaVpnData {
                     if (checkKcVersion(requestUri) || checkKcApi(requestUri)) {
                         if (checkKcApi(requestUri)) log.apiRequest();
                         byte[] requestBody = requestHeaderBody[1].getBytes();
-                        requestUriMap.put(tstamp, requestUri);
-                        requestDataMap.put(tstamp, requestBody);
+                        long now = SystemClock.elapsedRealtime();
+                        expireRequests(log, now);
+                        pendingRequests.put(tstamp, new PendingRequest(requestUri, requestBody, now));
                     }
                 }
             } else if (type == RESPONSE) {
@@ -235,14 +250,14 @@ public class KcaVpnData {
                         }
                     }
 
-                    if (!requestUriMap.containsKey(tstamp)) {
+                    PendingRequest pending = pendingRequests.get(tstamp);
+                    if (pending == null) {
                         // resources are not kept as requests: count only the API-like responses
                         if (contentType.equals("text/plain")) log.count(KcaSnifferLog.Counter.RES_UNMATCHED);
                     } else {
-                        requestUri = requestUriMap.get(tstamp);
+                        requestUri = pending.uri;
                         Log.d("KCAV", KcaUtils.format("%d %s", tstamp, requestUri));
-                        byte[] requestBody = requestDataMap.get(tstamp);
-                        if (requestBody == null) requestBody = new byte[]{};
+                        byte[] requestBody = pending.body;
 
                         if (checkKcVersion(requestUri) || checkKcApi(requestUri)) {
                             if (checkKcApi(requestUri) && !contentType.equals("text/plain")) {
@@ -251,11 +266,10 @@ public class KcaVpnData {
                             KcaHandler k = new KcaHandler(
                                     handler, requestUri, requestBody, responseBody, false).fromSniffer();
                             executorService.execute(k);
-                            requestUriMap.remove(tstamp);
-                            requestDataMap.remove(tstamp);
+                            pendingRequests.remove(tstamp, pending);
                         }
                     }
-                } else if (tstamp != 0 && requestUriMap.containsKey(tstamp)) {
+                } else if (tstamp != 0 && pendingRequests.containsKey(tstamp)) {
                     // an API response of the addon without a header; resources come empty on
                     // purpose, and VPN mode gets the following segments of a response here
                     log.count(KcaSnifferLog.Counter.RES_EMPTY);
@@ -281,6 +295,14 @@ public class KcaVpnData {
                     empty_request.getBytes(),error_data.toString().getBytes(), false).fromSniffer();
             executorService.execute(k);
             Log.e("KCA", getStringFromException(e));
+        }
+    }
+
+    private static void expireRequests(KcaSnifferLog log, long now) {
+        for (Map.Entry<Long, PendingRequest> e : pendingRequests.entrySet()) {
+            if (now - e.getValue().time > REQUEST_EXPIRY_MS && pendingRequests.remove(e.getKey(), e.getValue())) {
+                log.count(KcaSnifferLog.Counter.REQ_EXPIRED);
+            }
         }
     }
 
