@@ -80,7 +80,12 @@ public final class KcaSnifferLog {
 
     /** Counted without a log line each time; reset when a session starts. */
     public enum Counter {
-        RELOADS("reloads");
+        RELOADS("reloads"),
+        MITM_RESTARTS("mitm_restarts"),
+        MITM_TLS_ERRORS("mitm_tls_err"),
+        MITM_HTTP_ERRORS("mitm_http_err"),
+        MITM_TCP_ERRORS("mitm_tcp_err"),
+        MITM_TRUNCATED("mitm_trunc");
 
         public final String key;
 
@@ -88,6 +93,22 @@ public final class KcaSnifferLog {
             this.key = key;
         }
     }
+
+    /** How far the HTTPS capture addon got since the tunnel was set up. */
+    public enum MitmStage {
+        NONE("none"), BIND("bind"), CONNECTED("connected"), CA_OK("ca_ok"),
+        PROXY_REQUESTED("proxy_requested"), RUNNING("running");
+
+        public final String key;
+
+        MitmStage(String key) {
+            this.key = key;
+        }
+    }
+
+    public static final String CA_INSTALLED = "installed";
+    public static final String CA_MISSING = "missing";
+    public static final String CA_SKIPPED = "skipped";
 
     public interface Sink {
         void logcat(Level level, String message);
@@ -173,6 +194,15 @@ public final class KcaSnifferLog {
     private boolean lastStopUnexpected = false;
     private boolean acknowledged = true;
     private long lastNotifyTime = 0;
+
+    // HTTPS capture addon, guarded by lock
+    private MitmStage mitmStage = MitmStage.NONE;
+    private long mitmStartTime = 0;
+    private long mitmRunningTime = 0;
+    private String caState = null;
+    private String mitmAddonVersion = null;
+    private boolean mitmConnectedLogged = false;
+    private boolean mitmRunningLogged = false;
 
     public KcaSnifferLog(Deps deps) {
         io = deps.io != null ? deps.io : Executors.newSingleThreadExecutor();
@@ -364,6 +394,9 @@ public final class KcaSnifferLog {
             pendingStopCause = null;
             reportedCodes.clear();
             for (int i = 0; i < counters.length(); i++) counters.set(i, 0);
+            mitmConnectedLogged = false;
+            mitmRunningLogged = false;
+            mitmStage = MitmStage.NONE;
             acknowledged = true;
             addEntry(Level.INFO, "vpn_started", "mode=" + newMode, null);
             setKey("sniffer_mode", newMode);
@@ -451,6 +484,7 @@ public final class KcaSnifferLog {
             tunnelDeadCause = null;
             pendingStopCause = null;
             mode = MODE_OFF;
+            mitmStage = MitmStage.NONE;
             setKey("sniffer_state", "stopped");
             setKey("sniffer_mode", MODE_OFF);
             writeState();
@@ -510,6 +544,63 @@ public final class KcaSnifferLog {
         }
     }
 
+    // ---- HTTPS capture addon ----
+
+    /** The tunnel starts in MITM mode and binds the addon: the stages count from here again. */
+    public void mitmStarting(String addonVersion) {
+        synchronized (lock) {
+            mitmStage = MitmStage.NONE;
+            mitmStartTime = clock.getAsLong();
+            mitmAddonVersion = addonVersion;
+            setKey("sniffer_mitm_addon", addonVersion == null || addonVersion.isEmpty() ? "none" : addonVersion);
+            setKey("sniffer_mitm_stage", mitmStage.key);
+        }
+    }
+
+    public void setMitmStage(MitmStage stage) {
+        synchronized (lock) {
+            if (stage.ordinal() <= mitmStage.ordinal()) return;
+            mitmStage = stage;
+            setKey("sniffer_mitm_stage", stage.key);
+        }
+    }
+
+    /** Connected to the addon; it reconnects on every reload, so only the first is written. */
+    public void mitmConnected() {
+        synchronized (lock) {
+            if (mitmStage.ordinal() < MitmStage.CONNECTED.ordinal()) {
+                mitmStage = MitmStage.CONNECTED;
+                setKey("sniffer_mitm_stage", mitmStage.key);
+            }
+            if (!mitmConnectedLogged) {
+                mitmConnectedLogged = true;
+                addEntry(Level.INFO, "mitm_connected", "", null);
+            } else {
+                count(Counter.MITM_RESTARTS);
+            }
+        }
+    }
+
+    public void mitmRunning() {
+        synchronized (lock) {
+            long now = clock.getAsLong();
+            mitmStage = MitmStage.RUNNING;
+            mitmRunningTime = now;
+            setKey("sniffer_mitm_stage", mitmStage.key);
+            if (!mitmRunningLogged) {
+                mitmRunningLogged = true;
+                addEntry(Level.INFO, "mitm_running", "after=" + (now - mitmStartTime) + "ms", null);
+            }
+        }
+    }
+
+    /** The certificate check when the proxy starts: installed, missing or skipped. */
+    public void setCaState(String state) {
+        synchronized (lock) {
+            caState = state;
+        }
+    }
+
     // ---- snapshot ----
 
     public SnifferSnapshot snapshot() {
@@ -527,6 +618,11 @@ public final class KcaSnifferLog {
             s.lastStopUnexpected = lastStopUnexpected;
             s.acknowledged = acknowledged;
             s.lastNotifyTime = lastNotifyTime;
+            s.mitmStage = mitmStage;
+            s.mitmStartTime = mitmStartTime;
+            s.mitmRunningTime = mitmRunningTime;
+            s.caState = caState;
+            s.mitmAddonVersion = mitmAddonVersion;
             s.counters = new long[counters.length()];
             for (int i = 0; i < counters.length(); i++) s.counters[i] = counters.get(i);
             s.recent = new ArrayList<>(ring);

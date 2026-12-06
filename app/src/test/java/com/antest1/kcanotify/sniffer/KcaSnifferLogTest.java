@@ -345,6 +345,40 @@ public class KcaSnifferLogTest {
     }
 
     @Test
+    public void mitmStagesAndReconnects() {
+        KcaSnifferLog log = newLog();
+        log.startSession(KcaSnifferLog.MODE_MITM);
+        log.mitmStarting("1.2");
+        log.setMitmStage(KcaSnifferLog.MitmStage.BIND);
+        assertEquals(KcaSnifferLog.MitmStage.BIND, log.snapshot().mitmStage);
+        log.mitmConnected();
+        log.setMitmStage(KcaSnifferLog.MitmStage.CA_OK);
+        log.setMitmStage(KcaSnifferLog.MitmStage.BIND);
+        assertEquals(KcaSnifferLog.MitmStage.CA_OK, log.snapshot().mitmStage);
+        now += 700;
+        log.mitmRunning();
+        assertEquals("1.2", reporter.keys.get("sniffer_mitm_addon"));
+        assertEquals("running", reporter.keys.get("sniffer_mitm_stage"));
+
+        // a reload starts the addon again: counted, not written
+        log.mitmStarting("1.2");
+        assertEquals(KcaSnifferLog.MitmStage.NONE, log.snapshot().mitmStage);
+        log.mitmConnected();
+        log.mitmRunning();
+        int connected = 0, running = 0;
+        for (KcaSnifferLog.Entry e : log.snapshot().recent) {
+            if (e.code.equals("mitm_connected")) connected++;
+            if (e.code.equals("mitm_running")) {
+                running++;
+                assertEquals("after=700ms", e.detail);
+            }
+        }
+        assertEquals(1, connected);
+        assertEquals(1, running);
+        assertEquals(1, log.snapshot().get(KcaSnifferLog.Counter.MITM_RESTARTS));
+    }
+
+    @Test
     public void exceptionFrameIsTheCode() {
         KcaSnifferLog.SnifferException e = new KcaSnifferLog.SnifferException("vpn_revoked");
         assertEquals("vpn_revoked", e.getStackTrace()[0].getMethodName());
