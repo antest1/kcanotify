@@ -65,6 +65,10 @@ public final class KcaSnifferLog {
     static final long FULL_LOG_MAX = 64 * 1024;
     static final long IMPORTANT_LOG_MAX = 32 * 1024;
     static final long FOLD_FLUSH_MS = 10 * 60 * 1000L;
+    static final long WATCH_PERIOD_MS = 30 * 1000L;
+    /** An API request with nothing delivered to the service for this long is a problem. */
+    public static final long NO_DATA_MS = 2 * 60 * 1000L;
+    static final long CHECKPOINT_MS = 60 * 60 * 1000L;
 
     static final String FULL_LOG = "sniffer_log";
     static final String IMPORTANT_LOG = "sniffer_important";
@@ -85,7 +89,24 @@ public final class KcaSnifferLog {
         MITM_TLS_ERRORS("mitm_tls_err"),
         MITM_HTTP_ERRORS("mitm_http_err"),
         MITM_TCP_ERRORS("mitm_tcp_err"),
-        MITM_TRUNCATED("mitm_trunc");
+        MITM_TRUNCATED("mitm_trunc"),
+        DNS_REGISTERED("dns_registered"),
+        HOST_HEADER_DETECTED("host_header_detected"),
+        REQ_TOTAL("req_total"),
+        REQ_API("req_api"),
+        RES_TOTAL("res_total"),
+        RES_EMPTY("res_empty"),
+        RES_UNMATCHED("res_unmatched"),
+        RES_NOT_TEXT("res_not_text"),
+        GZIP_FAILED("gzip_failed"),
+        PARSE_EXCEPTION("parse_exception"),
+        SENT_TO_HANDLER("sent_to_handler"),
+        DISPATCHED("dispatched"),
+        DROPPED_NO_HANDLER("dropped_no_handler"),
+        DROPPED_SVC_GONE("dropped_svc_gone"),
+        DROPPED_SVC_OFF("dropped_svc_off"),
+        PASSIVE_RECEIVED("passive_received"),
+        PASSIVE_CURSOR_NULL("passive_cursor_null");
 
         public final String key;
 
@@ -122,11 +143,17 @@ public final class KcaSnifferLog {
         void setKey(String key, String value);
     }
 
+    /** Runs a task at a fixed period; the returned action cancels it. */
+    public interface Ticker {
+        Runnable every(long periodMs, Runnable task);
+    }
+
     public static final class Deps {
         public Executor io;
         public Sink sink;
         public Reporter reporter;
         public LongSupplier clock;
+        public Ticker ticker;
     }
 
     public static final class Entry {
@@ -189,6 +216,7 @@ public final class KcaSnifferLog {
     private final Sink sink;
     private final Reporter reporter;
     private final LongSupplier clock;
+    private final Ticker ticker;
     private final Gson gson = new Gson();
     private final Object lock = new Object();
 
@@ -201,7 +229,8 @@ public final class KcaSnifferLog {
 
     // session state, guarded by lock
     private long sessionId = 0;
-    private boolean sessionOpen = false;
+    // also read without the lock on the packet path
+    private volatile boolean sessionOpen = false;
     private long sessionStart = 0;
     private String mode = MODE_OFF;
     private boolean tunnelDead = false;
@@ -223,11 +252,25 @@ public final class KcaSnifferLog {
     private boolean mitmConnectedLogged = false;
     private boolean mitmRunningLogged = false;
 
+    // data path, written per packet without the lock; the first-time events take the lock
+    private volatile long lastDispatched = 0;
+    private volatile long undeliveredSince = 0;
+    private volatile long lastGameTraffic = 0;
+    private volatile long kcServerSeenTime = 0;
+    private volatile long firstApiTime = 0;
+    private volatile long problemSince = 0;
+    private volatile long lastPassiveTime = 0;
+    private int problemEpisodes = 0;
+    private long lastCheckpointTime = 0;
+    private long[] checkpointBase = new long[Counter.values().length];
+    private Runnable watchCancel = null;
+
     public KcaSnifferLog(Deps deps) {
         io = deps.io != null ? deps.io : Executors.newSingleThreadExecutor();
         sink = deps.sink;
         reporter = deps.reporter;
         clock = deps.clock != null ? deps.clock : System::currentTimeMillis;
+        ticker = deps.ticker;
     }
 
     private static final class Fold {
@@ -416,6 +459,16 @@ public final class KcaSnifferLog {
             mitmConnectedLogged = false;
             mitmRunningLogged = false;
             mitmStage = MitmStage.NONE;
+            lastDispatched = 0;
+            undeliveredSince = 0;
+            lastGameTraffic = 0;
+            kcServerSeenTime = 0;
+            firstApiTime = 0;
+            problemSince = 0;
+            problemEpisodes = 0;
+            lastCheckpointTime = sessionStart;
+            checkpointBase = new long[counters.length()];
+            if (ticker != null) watchCancel = ticker.every(WATCH_PERIOD_MS, this::checkWatch);
             acknowledged = true;
             addEntry(Level.INFO, "vpn_started", "mode=" + newMode, null);
             setKey("sniffer_mode", newMode);
@@ -504,6 +557,12 @@ public final class KcaSnifferLog {
             pendingStopCause = null;
             mode = MODE_OFF;
             mitmStage = MitmStage.NONE;
+            problemSince = 0;
+            undeliveredSince = 0;
+            if (watchCancel != null) {
+                watchCancel.run();
+                watchCancel = null;
+            }
             setKey("sniffer_state", "stopped");
             setKey("sniffer_mode", MODE_OFF);
             writeState();
@@ -512,7 +571,16 @@ public final class KcaSnifferLog {
     }
 
     String sessionSummaryLocked(String cause, long duration) {
-        return "cause=" + cause + " duration=" + formatDuration(duration) + " counters=" + countersText();
+        return "cause=" + cause + " duration=" + formatDuration(duration)
+                + " server_seen=" + sinceStart(kcServerSeenTime)
+                + " first_api=" + sinceStart(firstApiTime)
+                + " last_disp=" + (lastDispatched == 0 ? "-" : formatClock(lastDispatched))
+                + " problem_episodes=" + problemEpisodes
+                + " counters=" + countersText();
+    }
+
+    private String sinceStart(long time) {
+        return time == 0 ? "-" : ((time - sessionStart) / 1000) + "s";
     }
 
     /** The counters that are not zero, like "reloads:3,req_api:120". */
@@ -620,6 +688,107 @@ public final class KcaSnifferLog {
         }
     }
 
+    // ---- data path ----
+
+    /** Game traffic was seen: a connection to a game server, or a request or response of one. */
+    public void gameTraffic(String via) {
+        long now = clock.getAsLong();
+        lastGameTraffic = now;
+        if (kcServerSeenTime != 0 || !sessionOpen) return;
+        synchronized (lock) {
+            if (!sessionOpen || kcServerSeenTime != 0) return;
+            kcServerSeenTime = now;
+            addEntry(Level.INFO, "kc_server_seen", "via=" + via + " after=" + ((now - sessionStart) / 1000) + "s", null);
+        }
+    }
+
+    /** A game API request; it counts as undelivered until the service gets something. */
+    public void apiRequest() {
+        count(Counter.REQ_API);
+        if (undeliveredSince == 0) undeliveredSince = clock.getAsLong();
+    }
+
+    /** The service took a packet of the sniffer in. */
+    public void dispatched() {
+        count(Counter.DISPATCHED);
+        long now = clock.getAsLong();
+        lastDispatched = now;
+        undeliveredSince = 0;
+        if (!sessionOpen || (firstApiTime != 0 && problemSince == 0)) return;
+        synchronized (lock) {
+            if (!sessionOpen) return;
+            if (firstApiTime == 0) {
+                firstApiTime = now;
+                addEntry(Level.INFO, "first_api", "after=" + ((now - sessionStart) / 1000) + "s"
+                        + " server_after=" + (kcServerSeenTime == 0 ? "-" : ((now - kcServerSeenTime) / 1000) + "s"), null);
+            }
+            if (problemSince != 0) {
+                addEntry(Level.INFO, "data_resumed", "gap=" + formatDuration(now - problemSince), null);
+                problemSince = 0;
+            }
+        }
+    }
+
+    public void passiveReceived() {
+        count(Counter.PASSIVE_RECEIVED);
+        lastPassiveTime = clock.getAsLong();
+    }
+
+    /**
+     * Runs every 30 seconds in a session: writes folded repeats, finds a stop of the game data,
+     * and writes an hourly summary while there is game traffic.
+     */
+    public void checkWatch() {
+        synchronized (lock) {
+            long now = clock.getAsLong();
+            flushFolds(now, false);
+            if (!sessionOpen) return;
+            // the packet path writes these without the lock: each is read once
+            long undelivered = undeliveredSince;
+            long traffic = lastGameTraffic;
+            if (undelivered != 0 && now - undelivered >= NO_DATA_MS) {
+                if (traffic > undelivered) {
+                    // only while the game still talks to its server
+                    if (problemSince == 0) startProblemLocked(now, "api");
+                } else {
+                    // cut off by a network loss, a closed game or a suspended device: no response
+                    // comes and it is no problem. Forgotten, so the next visit of the game starts anew
+                    undeliveredSince = 0;
+                }
+            }
+            if (now - lastCheckpointTime >= CHECKPOINT_MS) {
+                if (lastGameTraffic > lastCheckpointTime) {
+                    addEntry(Level.INFO, "checkpoint", checkpointTextLocked(now), null);
+                }
+                lastCheckpointTime = now;
+                for (int i = 0; i < counters.length(); i++) checkpointBase[i] = counters.get(i);
+            }
+        }
+    }
+
+    private void startProblemLocked(long now, String via) {
+        problemSince = now;
+        problemEpisodes++;
+        addEntry(Level.WARN, "no_api_after_server", "via=" + via + " counters=" + countersText(), null);
+    }
+
+    private String checkpointTextLocked(long now) {
+        long dropped = 0;
+        for (Counter c : new Counter[]{Counter.DROPPED_NO_HANDLER, Counter.DROPPED_SVC_GONE, Counter.DROPPED_SVC_OFF}) {
+            dropped += counters.get(c.ordinal()) - checkpointBase[c.ordinal()];
+        }
+        return formatDuration(now - lastCheckpointTime)
+                + " req+" + delta(Counter.REQ_API)
+                + " disp+" + delta(Counter.DISPATCHED)
+                + " drop+" + dropped
+                + " last_disp=" + (lastDispatched == 0 ? "-" : formatClock(lastDispatched))
+                + " reloads+" + delta(Counter.RELOADS);
+    }
+
+    private long delta(Counter c) {
+        return counters.get(c.ordinal()) - checkpointBase[c.ordinal()];
+    }
+
     // ---- snapshot ----
 
     public SnifferSnapshot snapshot() {
@@ -642,6 +811,14 @@ public final class KcaSnifferLog {
             s.mitmRunningTime = mitmRunningTime;
             s.caState = caState;
             s.mitmAddonVersion = mitmAddonVersion;
+            s.lastDispatched = lastDispatched;
+            s.undeliveredSince = undeliveredSince;
+            s.lastGameTraffic = lastGameTraffic;
+            s.kcServerSeenTime = kcServerSeenTime;
+            s.firstApiTime = firstApiTime;
+            s.problemSince = problemSince;
+            s.problemEpisodes = problemEpisodes;
+            s.lastPassiveTime = lastPassiveTime;
             s.counters = new long[counters.length()];
             for (int i = 0; i < counters.length(); i++) s.counters[i] = counters.get(i);
             s.recent = new ArrayList<>(ring);
@@ -823,6 +1000,10 @@ public final class KcaSnifferLog {
 
     public static String formatTime(long time) {
         return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(new Date(time));
+    }
+
+    public static String formatClock(long time) {
+        return new SimpleDateFormat("HH:mm", Locale.US).format(new Date(time));
     }
 
     public static String formatDuration(long millis) {

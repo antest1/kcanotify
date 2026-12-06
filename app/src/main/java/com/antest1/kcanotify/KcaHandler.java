@@ -18,6 +18,7 @@ import android.os.Handler;
 import android.os.Message;
 import android.util.Log;
 
+import com.antest1.kcanotify.sniffer.KcaSnifferLog;
 import com.google.common.net.HttpHeaders;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -39,6 +40,8 @@ public class KcaHandler implements Runnable {
     byte[] responseBytes;
     boolean useDevTools;
     boolean gzipped;
+    // from the sniffer: its counters follow the packet to the service
+    boolean sniffer;
     // when the response was received; the server time (Date header) instead when the source has it
     long responseTime = System.currentTimeMillis();
 
@@ -53,6 +56,11 @@ public class KcaHandler implements Runnable {
         responseBytes = b2;
         useDevTools = ud;
         gzipped = gz;
+    }
+
+    public KcaHandler fromSniffer() {
+        sniffer = true;
+        return this;
     }
 
     public KcaHandler withServerTime(long time) {
@@ -77,7 +85,10 @@ public class KcaHandler implements Runnable {
     }
 
     public void run() {
-        if (handler == null) return;
+        if (handler == null) {
+            if (sniffer) KcaSnifferLog.get().count(KcaSnifferLog.Counter.DROPPED_NO_HANDLER);
+            return;
+        }
         Message msg = handler.obtainMessage();
         if (gzipped && responseBytes != null) {
             try {
@@ -103,10 +114,12 @@ public class KcaHandler implements Runnable {
         bundle.putString("request", reqData);
         bundle.putByteArray("data", responseBytes);
         bundle.putBoolean("dev_flag", useDevTools);
+        if (sniffer) bundle.putBoolean("sniffer", true);
         bundle.putLong("response_time", responseTime);
         msg.setData(bundle);
 
         handler.sendMessage(msg);
+        if (sniffer) KcaSnifferLog.get().count(KcaSnifferLog.Counter.SENT_TO_HANDLER);
         Log.e("KCA", "Data Processed: " + url);
     }
 }

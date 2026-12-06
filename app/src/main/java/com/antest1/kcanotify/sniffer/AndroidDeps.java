@@ -36,6 +36,16 @@ final class AndroidDeps {
                     Log.i(TAG, message);
             }
         };
+        deps.ticker = (period, task) -> {
+            java.util.concurrent.ScheduledFuture<?> future = KcaSnifferLog.watchExecutor().scheduleWithFixedDelay(() -> {
+                try {
+                    task.run();
+                } catch (RuntimeException e) {
+                    Log.e(TAG, "watch: " + e);
+                }
+            }, period, period, java.util.concurrent.TimeUnit.MILLISECONDS);
+            return () -> future.cancel(false);
+        };
         deps.reporter = new KcaSnifferLog.Reporter() {
             @Override
             public void log(String message) {
