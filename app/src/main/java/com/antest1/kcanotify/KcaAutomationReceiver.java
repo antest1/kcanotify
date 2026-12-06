@@ -8,6 +8,8 @@ import android.net.VpnService;
 import androidx.preference.PreferenceManager;
 import android.util.Log;
 
+import com.antest1.kcanotify.sniffer.KcaSnifferLog;
+
 import static com.antest1.kcanotify.KcaConstants.PREF_VPN_ENABLED;
 import static com.antest1.kcanotify.KcaConstants.VPN_STOP_REASON;
 
@@ -36,7 +38,7 @@ public class KcaAutomationReceiver extends BroadcastReceiver {
                     break;
 
                 case SNIFFER_OFF_ACTION:
-                    KcaVpnService.stop(VPN_STOP_REASON, context);
+                    KcaVpnService.stop(VPN_STOP_REASON, KcaSnifferLog.CAUSE_AUTOMATION, context);
                     prefs.edit().putBoolean(PREF_VPN_ENABLED, false).apply();
                     break;
 

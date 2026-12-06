@@ -19,6 +19,7 @@ import com.antest1.kcanotify.KcaService;
 import com.antest1.kcanotify.KcaUtils;
 import com.antest1.kcanotify.KcaVpnService;
 import com.antest1.kcanotify.LocaleUtils;
+import com.antest1.kcanotify.sniffer.KcaSnifferLog;
 import com.google.common.io.ByteStreams;
 
 import java.io.IOException;
@@ -140,7 +141,7 @@ public class MainViewModel extends AndroidViewModel {
     }
 
     public void stopVpnService(Context context) {
-        KcaVpnService.stop(VPN_STOP_REASON, context);
+        KcaVpnService.stop(VPN_STOP_REASON, KcaSnifferLog.CAUSE_USER_TOGGLE, context);
         setVpnEnabled(false);
     }
 
