@@ -98,6 +98,11 @@ public class KcaVpnData {
         }
     }
 
+    // for the sniffer status: the game server addresses known so far
+    public static int knownServerCount() {
+        return prefixCheckList.size();
+    }
+
     // an address of a game server from the prefetch; only IPv4, as the list is matched by prefix
     public static void registerPrefetched(String ip, String host) {
         if (!KcaHostPrefetch.isIpv4(ip)) return;

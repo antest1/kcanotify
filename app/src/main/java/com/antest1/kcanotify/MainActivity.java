@@ -84,6 +84,8 @@ public class MainActivity extends BaseActivity {
     public static boolean[] warnType = new boolean[8];
     public static final String ACTION_OPEN_TOOL = "open_tool";
     public static final String ACTION_RESTART_SERVICE = "restart_service";
+    // from the sniffer status screen: turn the sniffer (back) on with the current settings
+    public static final String ACTION_RESTART_SNIFFER = "restart_sniffer";
     private static final int REQUEST_VPN = 1;
     public static final int REQUEST_OVERLAY_PERMISSION = 2;
     public static final int REQUEST_EXTERNAL_PERMISSION = 3;
@@ -119,7 +121,8 @@ public class MainActivity extends BaseActivity {
 
         setContentView(R.layout.activity_vpn_main);
         // a recreated activity gets the original intent again; the restart request was already handled
-        if (savedInstanceState != null && ACTION_RESTART_SERVICE.equals(getIntent().getAction())) {
+        if (savedInstanceState != null && (ACTION_RESTART_SERVICE.equals(getIntent().getAction())
+                || ACTION_RESTART_SNIFFER.equals(getIntent().getAction()))) {
             getIntent().setAction(null);
         }
         viewModel = new ViewModelProvider(this).get(MainViewModel.class);
@@ -326,6 +329,7 @@ public class MainActivity extends BaseActivity {
         setCheckBtn();
         // after setCheckBtn, which would otherwise turn the toggle back off
         handleRestartServiceIntent(getIntent());
+        handleRestartSnifferIntent(getIntent());
         setUpdateDot();
     }
 
@@ -388,6 +392,17 @@ public class MainActivity extends BaseActivity {
         intent.setAction(null);
         if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
         if (!svcbtn.isChecked()) svcbtn.setChecked(true);
+    }
+
+    // a running tunnel keeps the mode it started with: turn it off first, then on like a tap,
+    // which asks for the VPN permission and the HTTPS capture setup when they are missing
+    private void handleRestartSnifferIntent(Intent intent) {
+        if (intent == null || !ACTION_RESTART_SNIFFER.equals(intent.getAction())) return;
+        intent.setAction(null);
+        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        if (viewModel.getSnifferMode() != SNIFFER_ACTIVE || !vpnbtn.isEnabled()) return;
+        if (vpnbtn.isChecked()) vpnbtn.setChecked(false);
+        vpnbtn.setChecked(true);
     }
 
     public void setWarning() {

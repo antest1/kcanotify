@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sniffer_status_title">스니퍼 상태</string>
+
+    <string name="sniffer_v_passive">수동 모드입니다. 게임 데이터는 게임 앱이 보내 줍니다.</string>
+    <string name="sniffer_v_revoked">다른 VPN 앱이 켜졌거나 VPN 연결이 해제되어 스니퍼가 꺼졌습니다</string>
+    <string name="sniffer_v_mitm_setup">%1$s 준비가 풀렸습니다 (인증서 또는 애드온)</string>
+    <string name="sniffer_v_mitm_stopped">HTTPS 캡쳐 애드온이 종료되어 스니퍼가 꺼졌습니다</string>
+    <string name="sniffer_v_mitm_stopped_desc">기기가 애드온을 정리했을 수 있습니다. 애드온의 배터리 최적화를 해제하면 줄어듭니다.</string>
+    <string name="sniffer_v_mitm_stopped_bind_desc">기기가 HTTPS 캡쳐 애드온의 실행을 막고 있을 수 있습니다. 애드온 앱을 한 번 열고 배터리 사용을 \'제한 없음\'으로 바꾼 뒤 스니퍼를 다시 켜 주세요.</string>
+    <string name="sniffer_v_stopped_error">스니퍼가 예기치 않게 멈췄습니다</string>
+    <string name="sniffer_v_off">스니퍼가 꺼져 있습니다</string>
+    <string name="sniffer_v_off_last">지난번: %1$s (%2$s)</string>
+    <string name="sniffer_v_svc_off">%1$s 서비스가 꺼져 있어 게임 데이터를 처리하지 못합니다</string>
+    <string name="sniffer_v_needs_restart">설정을 적용하려면 스니퍼를 껐다 켜야 합니다</string>
+    <string name="sniffer_v_needs_https">%1$s를 켜야 게임 데이터를 받을 수 있습니다</string>
+    <string name="sniffer_v_prefetch_failed">게임 서버 주소를 불러오지 못했습니다</string>
+    <string name="sniffer_v_no_server">게임을 켜면 여기에 표시됩니다</string>
+    <string name="sniffer_v_no_server_app">게임 앱의 통신은 보이지만 게임 서버 접속은 아직 없습니다</string>
+    <string name="sniffer_v_no_server_app_desc">게임에 접속했는데도 그대로면 다시 시도한 뒤 아래 정보를 개발자에게 보내 주세요.</string>
+    <string name="sniffer_v_no_data">게임 데이터를 받지 못하고 있습니다 (%1$s째)</string>
+    <string name="sniffer_v_ok">게임 데이터를 잘 받고 있습니다 (마지막 데이터 %1$s)</string>
+    <string name="sniffer_v_waiting">게임 데이터를 기다리는 중입니다</string>
+    <string name="sniffer_v_idle">지금은 게임 통신이 없습니다. 게임을 켜면 다시 들어옵니다.</string>
+    <string name="sniffer_v_idle_last">마지막 데이터: %1$s</string>
+    <string name="sniffer_v_idle_none">아직 받은 데이터 없음</string>
+
+    <string name="sniffer_fix_title">해결 방법</string>
+    <string name="sniffer_fix_revoked">다른 VPN 앱이 필요 없다면 끈 뒤 스니퍼를 다시 켜 주세요.</string>
+    <string name="sniffer_fix_mitm_setup">%1$s를 열어 단계를 다시 마쳐 주세요.</string>
+    <string name="sniffer_fix_mitm_stopped">스니퍼를 다시 켜 주세요. 계속되면 애드온의 배터리 최적화를 해제해 주세요.</string>
+    <string name="sniffer_fix_stopped_error">스니퍼를 다시 켜 주세요. 계속되면 아래 정보를 개발자에게 보내 주세요.</string>
+    <string name="sniffer_fix_svc_off">서비스를 켜 주세요. 게임을 실행 중이었다면 게임을 다시 시작해 주세요.</string>
+    <string name="sniffer_fix_no_data">다시 들어오지 않으면 아래 정보를 개발자에게 보내 주세요.</string>
+    <string name="sniffer_fix_no_data_mitm">HTTPS 오류가 많습니다. %1$s를 열어 단계를 확인해 주세요.</string>
+
+    <string name="sniffer_btn_start">스니퍼 켜기</string>
+    <string name="sniffer_btn_restart">스니퍼 다시 켜기</string>
+    <string name="sniffer_btn_service">서비스 켜기</string>
+    <string name="sniffer_btn_https">HTTPS 캡쳐 켜기</string>
+    <string name="sniffer_btn_open_addon">애드온 앱 열기</string>
+    <string name="sniffer_btn_addon_battery">애드온 배터리 설정</string>
+    <string name="sniffer_btn_samsung_sleep">절전 예외 앱</string>
+    <string name="sniffer_btn_retry">다시 시도</string>
+    <string name="sniffer_retry_started">게임 서버 주소를 다시 불러옵니다</string>
+
+    <string name="sniffer_checks_title">확인 항목</string>
+    <string name="sniffer_check_on">스니퍼 켜짐</string>
+    <string name="sniffer_check_on_for">스니퍼 켜짐 (%1$s)</string>
+    <string name="sniffer_check_vpn_permission">VPN 권한 허용됨</string>
+    <string name="sniffer_check_service">%1$s 서비스 켜짐</string>
+    <string name="sniffer_check_https">%1$s 켜짐</string>
+    <string name="sniffer_check_addon">애드온 설치됨</string>
+    <string name="sniffer_check_ca">인증서 설치됨</string>
+    <string name="sniffer_check_ca_unknown">인증서: 스니퍼를 켜면 확인</string>
+    <string name="sniffer_check_ca_skipped">인증서: 건너뜀</string>
+    <string name="sniffer_check_addon_connected">애드온 연결됨</string>
+    <string name="sniffer_check_proxy">애드온 준비됨</string>
+    <string name="sniffer_check_https_ready">HTTPS 캡쳐 준비됨</string>
+    <string name="sniffer_check_servers">게임 서버 주소 불러옴 (%1$d/%2$d)</string>
+    <string name="sniffer_check_game_traffic">게임 통신 확인됨</string>
+    <string name="sniffer_check_game_data">게임 데이터 받음 (%1$d건 · 마지막 %2$s)</string>
+    <string name="sniffer_check_game_data_none">게임 데이터 받음</string>
+    <string name="sniffer_check_passive">게임 앱에서 받음 (%1$d건 · 마지막 %2$s)</string>
+
+    <string name="sniffer_details_show">자세히 보기</string>
+    <string name="sniffer_details_hide">자세히 보기 닫기</string>
+    <string name="sniffer_flow_title">데이터 흐름</string>
+    <string name="sniffer_flow_server">게임 서버 찾기</string>
+    <string name="sniffer_flow_requests">게임 요청</string>
+    <string name="sniffer_flow_responses">게임 응답</string>
+    <string name="sniffer_flow_delivered">서비스로 전달</string>
+    <string name="sniffer_flow_undelivered">미전달</string>
+    <string name="sniffer_flow_discarded">처리하지 않음</string>
+    <string name="sniffer_flow_addon_errors">애드온 오류</string>
+    <string name="sniffer_recent_title">최근 기록</string>
+    <string name="sniffer_recent_session">이번 세션</string>
+    <string name="sniffer_recent_all">전체</string>
+    <string name="sniffer_recent_empty">기록 없음</string>
+    <string name="sniffer_menu_clear">로그 지우기</string>
+    <string name="sniffer_clear_confirm">이 기기에 남은 스니퍼 로그를 지울까요?</string>
+
+    <string name="sniffer_cause_user_toggle">직접 끔</string>
+    <string name="sniffer_cause_automation">자동화로 꺼짐</string>
+    <string name="sniffer_cause_passive">수동 모드로 바뀜</string>
+    <string name="sniffer_cause_revoked">다른 VPN 앱이 켜져서 꺼짐</string>
+    <string name="sniffer_cause_mitm_stopped">HTTPS 캡쳐 애드온이 종료되어 꺼짐</string>
+    <string name="sniffer_cause_mitm_setup">HTTPS 캡쳐 준비가 풀려서 꺼짐</string>
+    <string name="sniffer_cause_session_lost">스니퍼가 켜진 채 앱이 종료됨</string>
+    <string name="sniffer_cause_error">예기치 않게 멈춤</string>
+
+    <string name="sniffer_ev_vpn_started">스니퍼를 켰습니다</string>
+    <string name="sniffer_ev_vpn_stopped">스니퍼를 껐습니다</string>
+    <string name="sniffer_ev_vpn_revoked">다른 VPN 앱이나 시스템이 스니퍼를 껐습니다</string>
+    <string name="sniffer_ev_vpn_establish_failed">스니퍼를 켜지 못했습니다</string>
+    <string name="sniffer_ev_vpn_handover_failed">스니퍼를 다시 연결하지 못했습니다</string>
+    <string name="sniffer_ev_vpn_native_exit">스니퍼가 내부 오류로 멈췄습니다</string>
+    <string name="sniffer_ev_session_lost">지난번에는 스니퍼가 켜진 채 앱이 종료되었습니다</string>
+    <string name="sniffer_ev_session_end">스니퍼 사용 요약</string>
+    <string name="sniffer_ev_checkpoint">1시간 요약</string>
+    <string name="sniffer_ev_kc_hosts_prefetched">게임 서버 주소를 불러왔습니다</string>
+    <string name="sniffer_ev_kc_hosts_prefetch_failed">게임 서버 주소를 불러오지 못했습니다</string>
+    <string name="sniffer_ev_kc_server_seen">게임 서버를 찾았습니다</string>
+    <string name="sniffer_ev_first_api">게임 데이터를 받기 시작했습니다</string>
+    <string name="sniffer_ev_no_api_after_server">게임 요청은 보이지만 데이터가 서비스로 전달되지 않습니다</string>
+    <string name="sniffer_ev_data_resumed">게임 데이터가 다시 들어옵니다</string>
+    <string name="sniffer_ev_mitm_connected">HTTPS 캡쳐 애드온에 연결했습니다</string>
+    <string name="sniffer_ev_mitm_running">HTTPS 캡쳐 애드온이 준비됐습니다</string>
+    <string name="sniffer_ev_mitm_ca_missing">인증서가 지워져서 HTTPS 캡쳐를 멈췄습니다</string>
+    <string name="sniffer_ev_mitm_bind_failed">HTTPS 캡쳐 애드온을 찾지 못했습니다</string>
+    <string name="sniffer_ev_mitm_start_failed">HTTPS 캡쳐 애드온을 시작하지 못했습니다</string>
+    <string name="sniffer_ev_mitm_start_timeout">HTTPS 캡쳐 애드온이 제때 시작되지 않았습니다</string>
+    <string name="sniffer_ev_mitm_stopped">HTTPS 캡쳐 애드온이 종료되었습니다</string>
+    <string name="sniffer_ev_mitm_tls_error">게임 서버와 HTTPS 연결에 실패했습니다</string>
+    <string name="sniffer_ev_mitm_error">HTTPS 캡쳐 애드온이 오류를 알렸습니다</string>
+    <string name="sniffer_ev_vpn_cmd">스니퍼 명령</string>
+</resources>
