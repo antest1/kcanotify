@@ -7,12 +7,11 @@ import android.util.Log;
 
 import com.antest1.kcanotify.sniffer.KcaHostPrefetch;
 import com.antest1.kcanotify.sniffer.KcaSnifferLog;
+import com.antest1.kcanotify.sniffer.SnifferPacket;
 import com.google.common.net.InetAddresses;
 import com.google.gson.JsonObject;
 
 import java.net.InetAddress;
-import java.net.MalformedURLException;
-import java.net.URL;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -206,61 +205,39 @@ public class KcaVpnData {
             if (type == REQUEST) {
                 log.request();
                 requestData = data;
-                String requestDataStr = new String(requestData);
-                if (requestDataStr.contains(HTTP_HEADER_END)) {
-                    String[] requestHeaderBody = requestDataStr.split(HTTP_HEADER_END, 2);
-                    String[] requestHeaders = requestHeaderBody[0].split("\r\n");
-                    requestUri = getApiUriPath(requestHeaders[0].split(" ")[1]);
-                    if (checkKcVersion(requestUri) || checkKcApi(requestUri)) {
-                        if (checkKcApi(requestUri)) log.apiRequest();
-                        byte[] requestBody = requestHeaderBody[1].getBytes();
+                SnifferPacket.Request request = SnifferPacket.parseRequest(data);
+                if (request != null) {
+                    requestUri = request.uri;
+                    if (request.isKept()) {
+                        if (request.isApi()) log.apiRequest();
                         long now = SystemClock.elapsedRealtime();
                         expireRequests(log, now);
-                        pendingRequests.put(tstamp, new PendingRequest(requestUri, requestBody, now));
+                        pendingRequests.put(tstamp, new PendingRequest(request.uri, request.body, now));
                     }
                 }
             } else if (type == RESPONSE) {
                 log.count(KcaSnifferLog.Counter.RES_TOTAL);
                 log.gameTraffic("response");
                 responseData = data;
-                String responseDataStr = new String(data);
-                if (responseDataStr.contains(HTTP_HEADER_END)) {
-                    String[] responseHeaderBody = responseDataStr.split(HTTP_HEADER_END, 2);
-                    String[] responseHeaders = responseHeaderBody[0].split("\r\n");
-                    int responseBodyIndex = responseHeaderBody[0].length() + 4;
-
-                    String contentType = "(none)";
-                    boolean isGzipped = false;
-                    for (String line : responseHeaders) {
-                        String lineLower = line.toLowerCase();
-                        if (lineLower.startsWith("content-type")) {
-                            contentType = lineLower.replace("content-type:", "").trim();
-                        }
-                        if (lineLower.startsWith("content-encoding")) {
-                            isGzipped = lineLower.contains("gzip");
-                        }
-                    }
-
+                SnifferPacket.Response response = SnifferPacket.parseResponse(data);
+                if (response != null) {
                     // use only text/plain api responses (do not process resources)
-                    byte[] responseBody = new byte[]{};
-                    if (contentType.equals("text/plain")) {
-                        responseBody = Arrays.copyOfRange(data, responseBodyIndex, data.length);
-                        if (responseBody.length > 0 && isGzipped) {
-                            responseBody = decompressGzipData(responseBody);
-                        }
+                    byte[] responseBody = response.body;
+                    if (responseBody.length > 0 && response.gzipped) {
+                        responseBody = decompressGzipData(responseBody);
                     }
 
                     PendingRequest pending = pendingRequests.get(tstamp);
                     if (pending == null) {
                         // resources are not kept as requests: count only the API-like responses
-                        if (contentType.equals("text/plain")) log.count(KcaSnifferLog.Counter.RES_UNMATCHED);
+                        if (response.isText()) log.count(KcaSnifferLog.Counter.RES_UNMATCHED);
                     } else {
                         requestUri = pending.uri;
                         Log.d("KCAV", KcaUtils.format("%d %s", tstamp, requestUri));
                         byte[] requestBody = pending.body;
 
-                        if (checkKcVersion(requestUri) || checkKcApi(requestUri)) {
-                            if (checkKcApi(requestUri) && !contentType.equals("text/plain")) {
+                        if (SnifferPacket.isKcVersion(requestUri) || SnifferPacket.isKcApi(requestUri)) {
+                            if (SnifferPacket.isKcApi(requestUri) && !response.isText()) {
                                 log.count(KcaSnifferLog.Counter.RES_NOT_TEXT);
                             }
                             KcaHandler k = new KcaHandler(
@@ -312,26 +289,6 @@ public class KcaVpnData {
             if (line.startsWith("Host: ")) return line.substring(6).trim();
         }
         return null;
-    }
-
-    private static boolean checkKcVersion(String uri) {
-        return uri != null && (uri.contains("/kca/version") || uri.contains("/kcs2/version"));
-    }
-
-    private static boolean checkKcApi(String uri) {
-        return uri != null && uri.contains("/kcsapi/api_");
-    }
-
-    private static String getApiUriPath(String uri) {
-        if (uri.startsWith("http")) {
-            try {
-                return (new URL(uri)).getPath();
-            } catch (MalformedURLException e) {
-                return uri;
-            }
-        } else {
-            return uri;
-        }
     }
 
     private static byte[] decompressGzipData(byte[] data) {
