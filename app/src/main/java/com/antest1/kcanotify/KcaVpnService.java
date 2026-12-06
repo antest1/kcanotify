@@ -1108,7 +1108,6 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
 
     /** Stops the sniffer; the cause goes to the diagnostics log (user_toggle, mitm_eof, ...). */
     public static void stop(String reason, String cause, Context context) {
-        if (cause != null) KcaSnifferLog.get().noteStopCause(cause);
         Intent intent = new Intent(context, KcaVpnService.class);
         intent.putExtra(EXTRA_COMMAND, Command.stop);
         intent.putExtra(EXTRA_REASON, reason);
@@ -1117,10 +1116,13 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
             // called from inside the running service (e.g. MitmReceiver): startService() throws
             // while the app is in background, so handle the command as onStartCommand would
             KcaVpnService service = (KcaVpnService) context;
+            if (cause != null) KcaSnifferLog.get().noteStopCause(cause);
             if (VPN_STOP_REASON.equals(reason)) service.stopSelf();
             service.commandHandler.queue(intent);
         } else {
             context.startService(intent);
+            // noted once the command is on its way: a refused stop leaves no cause behind
+            if (cause != null) KcaSnifferLog.get().noteStopCause(cause);
         }
     }
 
