@@ -4,18 +4,24 @@ package com.antest1.kcanotify;
 import android.os.Handler;
 import android.util.Log;
 
+import com.antest1.kcanotify.sniffer.KcaHostPrefetch;
 import com.antest1.kcanotify.sniffer.KcaSnifferLog;
+import com.google.common.net.InetAddresses;
 import com.google.gson.JsonObject;
 
 import org.apache.commons.lang3.ArrayUtils;
 
+import java.net.InetAddress;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -30,6 +36,8 @@ public class KcaVpnData {
 
     public static final int REQUEST = 1;
     public static final int RESPONSE = 2;
+    // a connection opened through the tunnel: counted, and in TLS mode sent to the addon on a match
+    public static final int CONNECT = 3;
 
     private static final String HTTP_HEADER_END = "\r\n\r\n";
 
@@ -43,10 +51,12 @@ public class KcaVpnData {
             "125.46.39.225"
     };
 
-    private static Set<String> prefixCheckList = new HashSet<>();
+    // also written by the address prefetch thread
+    private static Set<String> prefixCheckList = ConcurrentHashMap.newKeySet();
     private static ExecutorService executorService = Executors.newSingleThreadExecutor();
     private static final Map<Long, String> requestUriMap = new HashMap<>();
     private static final Map<Long, Byte[]> requestDataMap = new HashMap<>();
+    private static volatile Set<InetAddress> dnsServers = Collections.emptySet();
 
     public static void setHandler(Handler h) {
         handler = h;
@@ -88,6 +98,13 @@ public class KcaVpnData {
         }
     }
 
+    // an address of a game server from the prefetch; only IPv4, as the list is matched by prefix
+    public static void registerPrefetched(String ip, String host) {
+        if (!KcaHostPrefetch.isIpv4(ip)) return;
+        prefixCheckList.add(ip);
+        KcaSnifferLog.get().putLabel(ip, host);
+    }
+
     // Called from native code
     public static int containsKcaServer(int type, byte[] source, byte[] target, byte[] head) {
         String saddrstr = new String(source);
@@ -110,6 +127,15 @@ public class KcaVpnData {
             for (String prefix: prefixCheckList) {
                 if (taddrstr.startsWith(prefix)) return 1;
             }
+        } else if (type == CONNECT) {
+            boolean matched = matchesServer(taddrstr);
+            try {
+                if (matched || !isDnsServer(taddrstr)) KcaSnifferLog.get().connection(matched);
+            } catch (RuntimeException e) {
+                // an exception here would stay pending in the native code
+                Log.w("KCAD", "connection count: " + e);
+            }
+            return matched ? 1 : 0;
         } else if (type == RESPONSE) {
             if (prefixCheckList.contains(saddrstr)) return 1;
             for (String prefix: prefixCheckList) {
@@ -117,6 +143,31 @@ public class KcaVpnData {
             }
         }
         return 0;
+    }
+
+    // the DNS servers of the tunnel: the system checks them for Private DNS (DNS over TLS) through
+    // the VPN even while the game is closed, so a connection to one is no traffic of the game app
+    public static void setDnsServers(Collection<InetAddress> servers) {
+        dnsServers = new HashSet<>(servers);
+    }
+
+    private static boolean isDnsServer(String addr) {
+        Set<InetAddress> servers = dnsServers;
+        if (servers.isEmpty()) return false;
+        try {
+            // parsed without a lookup; the native code gives a numeric address
+            return servers.contains(InetAddresses.forString(addr));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private static boolean matchesServer(String addr) {
+        if (prefixCheckList.contains(addr)) return true;
+        for (String prefix: prefixCheckList) {
+            if (addr.startsWith(prefix)) return true;
+        }
+        return false;
     }
 
     // Called from native code
@@ -136,8 +187,7 @@ public class KcaVpnData {
             }
 
             if (type == REQUEST) {
-                log.count(KcaSnifferLog.Counter.REQ_TOTAL);
-                log.gameTraffic("request");
+                log.request();
                 requestData = data;
                 String requestDataStr = new String(requestData);
                 if (requestDataStr.contains(HTTP_HEADER_END)) {
