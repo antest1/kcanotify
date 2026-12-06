@@ -2,8 +2,14 @@ package com.antest1.kcanotify.sniffer;
 
 import com.antest1.kcanotify.sniffer.KcaSnifferLog.Counter;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 
 /**
  * Made-up sniffer states for each verdict, for the preview in debug builds: the screen, the
@@ -130,5 +136,48 @@ public final class SnifferSamples {
         s.lastDispatched = last;
         s.counters[Counter.DISPATCHED.ordinal()] = 18;
         return s;
+    }
+
+    /**
+     * Reads a made-up API request and its gzipped reply as the sniffer does, and tells what came
+     * out, so a parse change can be checked on the device without the game.
+     */
+    public static String packetCheck() {
+        String body = "svdata={\"api_result\":1,\"api_result_msg\":\"\u6210\u529f\"}";
+        try {
+            byte[] request = ("POST /kcsapi/api_port/port HTTP/1.1\r\nHost: example.invalid\r\n"
+                    + "Content-Type: application/x-www-form-urlencoded\r\n\r\napi_verno=1&api_port=0")
+                    .getBytes(StandardCharsets.UTF_8);
+            ByteArrayOutputStream gz = new ByteArrayOutputStream();
+            try (GZIPOutputStream out = new GZIPOutputStream(gz)) {
+                out.write(body.getBytes(StandardCharsets.UTF_8));
+            }
+            ByteArrayOutputStream response = new ByteArrayOutputStream();
+            response.write(("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Encoding: gzip\r\n"
+                    + "Content-Length: " + gz.size() + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            response.write(gz.toByteArray());
+
+            SnifferPacket.Request req = SnifferPacket.parseRequest(request);
+            SnifferPacket.Response res = SnifferPacket.parseResponse(response.toByteArray());
+            if (req == null || res == null) return "FAIL no header end: request=" + req + " response=" + res;
+            String text = "";
+            if (res.body.length > 0) {
+                ByteArrayOutputStream plain = new ByteArrayOutputStream();
+                try (GZIPInputStream in = new GZIPInputStream(new ByteArrayInputStream(res.body))) {
+                    byte[] buf = new byte[1024];
+                    for (int n; (n = in.read(buf)) > 0; ) plain.write(buf, 0, n);
+                }
+                text = new String(plain.toByteArray(), StandardCharsets.UTF_8);
+            }
+            boolean ok = req.isApi() && req.isKept() && "/kcsapi/api_port/port".equals(req.uri)
+                    && new String(req.body, StandardCharsets.UTF_8).equals("api_verno=1&api_port=0")
+                    && res.isText() && res.gzipped && text.equals(body);
+            return (ok ? "OK" : "FAIL")
+                    + "\nrequest:  " + req.uri + " api=" + req.isApi() + " body=" + req.body.length + "B"
+                    + "\nresponse: " + res.contentType + " gzip=" + res.gzipped + " body=" + res.body.length + "B"
+                    + "\ndata:     " + text;
+        } catch (IOException | RuntimeException e) {
+            return "FAIL " + e;
+        }
     }
 }

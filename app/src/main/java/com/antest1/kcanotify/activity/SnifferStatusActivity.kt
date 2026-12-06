@@ -67,6 +67,7 @@ class SnifferStatusActivity : KcaComposeActivity() {
     // debug builds: the sample shown instead of the real state, and the last self-test result
     private var preview: String? = null
     private var debugMessage: String? = null
+    private var packetCheck: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -204,6 +205,10 @@ class SnifferStatusActivity : KcaComposeActivity() {
             debugMessage = "self_test_error twice: Crashlytics gets one non-fatal"
             refresh()
         },
+        testPacket = {
+            packetCheck = SnifferSamples.packetCheck()
+            refresh()
+        },
     )
 
     private fun debugState(real: SnifferSnapshot, verdict: SnifferVerdict, previewing: Boolean): SnifferDebugState {
@@ -247,6 +252,7 @@ class SnifferStatusActivity : KcaComposeActivity() {
             filterCrash = SnifferText.numbersOnly(FILTER_SAMPLE),
             scenarios = scenarios,
             message = debugMessage,
+            packetCheck = packetCheck,
         )
     }
 
