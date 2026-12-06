@@ -9,8 +9,6 @@ import com.antest1.kcanotify.sniffer.KcaSnifferLog;
 import com.google.common.net.InetAddresses;
 import com.google.gson.JsonObject;
 
-import org.apache.commons.lang3.ArrayUtils;
-
 import java.net.InetAddress;
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -55,7 +53,7 @@ public class KcaVpnData {
     private static Set<String> prefixCheckList = ConcurrentHashMap.newKeySet();
     private static ExecutorService executorService = Executors.newSingleThreadExecutor();
     private static final Map<Long, String> requestUriMap = new HashMap<>();
-    private static final Map<Long, Byte[]> requestDataMap = new HashMap<>();
+    private static final Map<Long, byte[]> requestDataMap = new HashMap<>();
     private static volatile Set<InetAddress> dnsServers = Collections.emptySet();
 
     public static void setHandler(Handler h) {
@@ -203,7 +201,7 @@ public class KcaVpnData {
                         if (checkKcApi(requestUri)) log.apiRequest();
                         byte[] requestBody = requestHeaderBody[1].getBytes();
                         requestUriMap.put(tstamp, requestUri);
-                        requestDataMap.put(tstamp, ArrayUtils.toObject(requestBody));
+                        requestDataMap.put(tstamp, requestBody);
                     }
                 }
             } else if (type == RESPONSE) {
@@ -243,7 +241,7 @@ public class KcaVpnData {
                     } else {
                         requestUri = requestUriMap.get(tstamp);
                         Log.d("KCAV", KcaUtils.format("%d %s", tstamp, requestUri));
-                        byte[] requestBody = ArrayUtils.toPrimitive(requestDataMap.get(tstamp));
+                        byte[] requestBody = requestDataMap.get(tstamp);
                         if (requestBody == null) requestBody = new byte[]{};
 
                         if (checkKcVersion(requestUri) || checkKcApi(requestUri)) {
