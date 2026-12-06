@@ -2,6 +2,8 @@ package com.antest1.kcanotify.sniffer;
 
 import android.content.Context;
 
+import com.antest1.kcanotify.BuildConfig;
+import com.antest1.kcanotify.KcaUtils;
 import com.antest1.kcanotify.KcaVpnData;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -170,9 +172,17 @@ public final class KcaHostPrefetch {
         return p;
     }
 
+    /** Debug builds: a switch on the status screen to see prefetch_failed. */
+    public static final String PREF_DEBUG_SKIP = "sniffer_debug_skip_prefetch";
+
     /** Looks up the hosts of kc_server_hosts.json. */
     public static boolean start(Context context, boolean force) {
-        return get().start(hosts(context), force);
+        List<String> hosts = hosts(context);
+        if (BuildConfig.DEBUG && KcaUtils.getBooleanPreferences(context, PREF_DEBUG_SKIP)) {
+            KcaSnifferLog.get().prefetchDone(0, hosts.size(), 0, 0);
+            return false;
+        }
+        return get().start(hosts, force);
     }
 
     private static List<String> hosts(Context context) {

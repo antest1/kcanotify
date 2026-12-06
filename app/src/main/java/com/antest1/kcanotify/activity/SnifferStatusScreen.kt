@@ -88,6 +88,8 @@ class SnifferStatusState(
     val samsungSleep: Boolean,
     /** The text for inquiries, also on the screen for screenshots. */
     val summary: String,
+    /** Debug builds only. */
+    val debug: SnifferDebugState? = null,
 )
 
 class SnifferStatusActions(
@@ -105,6 +107,8 @@ class SnifferStatusActions(
     val sendEmail: (checks: List<String>) -> Unit,
     val copySummary: () -> Unit,
     val share: (checks: List<String>) -> Unit,
+    /** Debug builds only. */
+    val debug: SnifferDebugActions? = null,
 )
 
 private val ToneOkBack = Color(0xFFE3F5EA)
@@ -144,6 +148,7 @@ fun SnifferStatusScreen(state: SnifferStatusState, actions: SnifferStatusActions
             }
         },
         share = actions.share,
+        debug = actions.debug,
     )
 
     KcaScreen(
@@ -179,6 +184,7 @@ fun SnifferStatusScreen(state: SnifferStatusState, actions: SnifferStatusActions
                 ChecksSection(state)
                 ContactSection(state, withSnackbar)
                 DetailsSection(state)
+                if (state.debug != null && actions.debug != null) SnifferDebugSection(state.debug, actions.debug)
             }
             SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }

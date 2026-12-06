@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
+import android.os.SystemClock
 import android.provider.Settings
 import android.system.Os
 import android.system.OsConstants
@@ -33,7 +34,11 @@ import com.antest1.kcanotify.sniffer.KcaHostPrefetch
 import com.antest1.kcanotify.sniffer.KcaSnifferLog
 import com.antest1.kcanotify.sniffer.SnifferEnv
 import com.antest1.kcanotify.sniffer.SnifferNotifier
+import com.antest1.kcanotify.sniffer.SnifferMainChip
 import com.antest1.kcanotify.sniffer.SnifferReport
+import com.antest1.kcanotify.sniffer.SnifferSamples
+import com.antest1.kcanotify.sniffer.SnifferSnapshot
+import com.antest1.kcanotify.sniffer.SnifferText
 import com.antest1.kcanotify.sniffer.SnifferVerdict
 import com.antest1.kcanotify.ui.component.KcaComposeActivity
 import com.antest1.kcanotify.ui.theme.KcaTheme
@@ -58,6 +63,10 @@ class SnifferStatusActivity : KcaComposeActivity() {
     private var privateDns: String? = null
     private var addonVersion = ""
     private var sending = false
+
+    // debug builds: the sample shown instead of the real state, and the last self-test result
+    private var preview: String? = null
+    private var debugMessage: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,6 +98,7 @@ class SnifferStatusActivity : KcaComposeActivity() {
             sendEmail = { checks -> send(checks, email = true) },
             copySummary = { copySummary() },
             share = { checks -> send(checks, email = false) },
+            debug = if (BuildConfig.DEBUG) debugActions() else null,
         )
         setContent {
             KcaTheme {
@@ -156,8 +166,10 @@ class SnifferStatusActivity : KcaComposeActivity() {
     }
 
     private fun refresh() {
-        val snapshot = KcaSnifferLog.get().snapshot()
-        val env = SnifferEnv.read(this)
+        val real = KcaSnifferLog.get().snapshot()
+        val sample = preview?.let { name -> SnifferSamples.all(real.now).firstOrNull { it.name == name } }
+        val snapshot = sample?.snapshot ?: real
+        val env = sample?.env ?: SnifferEnv.read(this)
         val verdict = SnifferVerdict.of(snapshot, env)
         state.value = SnifferStatusState(
             snapshot = snapshot,
@@ -167,6 +179,74 @@ class SnifferStatusActivity : KcaComposeActivity() {
             addonInstalled = addonInstalled,
             samsungSleep = samsungSleepIntent != null,
             summary = SnifferReport.summary(snapshot, verdict, env, reportInfo(snapshot.mitmAddonVersion), ::label),
+            debug = if (BuildConfig.DEBUG) debugState(real, verdict, sample != null) else null,
+        )
+    }
+
+    // ---- self-test, debug builds ----
+
+    private fun debugActions() = SnifferDebugActions(
+        setPreview = {
+            preview = it
+            refresh()
+        },
+        setSkipPrefetch = {
+            KcaUtils.setPreferences(this, KcaHostPrefetch.PREF_DEBUG_SKIP, it)
+            refresh()
+        },
+        testEvent = {
+            KcaSnifferLog.get().event(KcaSnifferLog.Level.INFO, "self_test", "")
+            debugMessage = "self_test: in the records, the log files and the Crashlytics log"
+            refresh()
+        },
+        testNonFatal = {
+            repeat(2) { KcaSnifferLog.get().event(KcaSnifferLog.Level.ERROR, "self_test_error", "n=$it") }
+            debugMessage = "self_test_error twice: Crashlytics gets one non-fatal"
+            refresh()
+        },
+    )
+
+    private fun debugState(real: SnifferSnapshot, verdict: SnifferVerdict, previewing: Boolean): SnifferDebugState {
+        // the checklist counts what happened after the app started, across sessions
+        val since = System.currentTimeMillis() - (SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime())
+        val entries = real.recent.filter { it.time >= since }
+        val scenarios = SNIFFER_SCENARIOS.map { (action, specs) ->
+            action to specs.map { spec ->
+                spec to if (spec == "#reloads") {
+                    real.get(KcaSnifferLog.Counter.RELOADS) > 0
+                } else {
+                    spec.split("|").any { alternative ->
+                        val code = alternative.substringBefore(' ')
+                        val detail = alternative.substringAfter(' ', "")
+                        entries.any { it.code == code && it.detail.contains(detail) }
+                    }
+                }
+            }
+        }
+        val chip = when (SnifferMainChip.stateOf(verdict)) {
+            SnifferMainChip.OK -> getString(R.string.sniffer_chip_ok)
+            SnifferMainChip.WAITING -> getString(R.string.sniffer_chip_waiting)
+            SnifferMainChip.PROBLEM -> getString(R.string.sniffer_chip_problem)
+            SnifferMainChip.SERVICE_OFF -> getString(R.string.sniffer_chip_service_off)
+            SnifferMainChip.SERVICE_OFF_PROBLEM -> getString(R.string.sniffer_chip_service_off) + " (red)"
+            else -> null
+        }
+        val notification = if (SnifferNotifier.isNotified(verdict)) {
+            getString(R.string.sniffer_noti_title) + " · " + SnifferNotifier.reasonText(this, verdict)
+        } else {
+            null
+        }
+        return SnifferDebugState(
+            preview = preview,
+            samples = SnifferSamples.all(real.now).map { it.name },
+            previewChip = if (previewing) chip else null,
+            previewNotification = if (previewing) notification else null,
+            skipPrefetch = KcaUtils.getBooleanPreferences(this, KcaHostPrefetch.PREF_DEBUG_SKIP),
+            filterInput = FILTER_SAMPLE,
+            filterLog = KcaSnifferLog.get().sanitize(FILTER_SAMPLE),
+            filterCrash = SnifferText.numbersOnly(FILTER_SAMPLE),
+            scenarios = scenarios,
+            message = debugMessage,
         )
     }
 
@@ -295,6 +375,9 @@ class SnifferStatusActivity : KcaComposeActivity() {
 
     private companion object {
         const val ERROR_ROWS = 20
+        // a token, a game server host, an address at the end of a sentence and a local one
+        const val FILTER_SAMPLE = "GET /kcsapi/api_port/port?api_token=0123abcd&api_verno=1 " +
+            "via w05o.kancolle-server.com to 198.51.100.7. from 192.168.0.2:443"
         // also in res/xml/sniffer_file_paths.xml
         const val REPORT_DIR = "sniffer_reports"
         val PAGE_SIZE: Long = try {
