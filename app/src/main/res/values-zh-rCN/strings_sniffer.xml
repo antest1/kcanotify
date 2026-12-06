@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sniffer_status_title">Sniffer 状态</string>
+
+    <string name="sniffer_v_passive">当前为被动模式。游戏数据由游戏应用发送。</string>
+    <string name="sniffer_v_revoked">由于其他 VPN 应用已启动或 VPN 连接已断开，Sniffer 已关闭</string>
+    <string name="sniffer_v_mitm_setup">%1$s 的准备已失效（证书或插件）</string>
+    <string name="sniffer_v_mitm_stopped">由于 HTTPS 捕获插件已退出，Sniffer 已关闭</string>
+    <string name="sniffer_v_mitm_stopped_desc">设备可能结束了插件。关闭插件的电池优化可以减少这种情况。</string>
+    <string name="sniffer_v_mitm_stopped_bind_desc">设备可能阻止了 HTTPS 捕获插件的运行。请打开一次插件应用，将其电池使用设为“无限制”，然后重新开启 Sniffer。</string>
+    <string name="sniffer_v_stopped_error">Sniffer 意外停止</string>
+    <string name="sniffer_v_off">Sniffer 已关闭</string>
+    <string name="sniffer_v_off_last">上次：%1$s（%2$s）</string>
+    <string name="sniffer_v_svc_off">%1$s 服务已关闭，无法处理游戏数据</string>
+    <string name="sniffer_v_needs_restart">需要关闭并重新开启 Sniffer 才能应用设置</string>
+    <string name="sniffer_v_needs_https">需要开启“%1$s”才能接收游戏数据</string>
+    <string name="sniffer_v_prefetch_failed">无法获取游戏服务器地址</string>
+    <string name="sniffer_v_no_server">启动游戏后会显示在这里</string>
+    <string name="sniffer_v_no_server_app">可以看到游戏应用的通信，但尚未连接到游戏服务器</string>
+    <string name="sniffer_v_no_server_app_desc">如果进入游戏后仍然如此，请重试，然后将下方信息发送给开发者。</string>
+    <string name="sniffer_v_no_data">未收到游戏数据（已持续 %1$s）</string>
+    <string name="sniffer_v_ok">正在正常接收游戏数据（最后数据 %1$s）</string>
+    <string name="sniffer_v_waiting">正在等待游戏数据</string>
+    <string name="sniffer_v_idle">当前没有游戏通信。启动游戏后会重新接收。</string>
+    <string name="sniffer_v_idle_last">最后数据：%1$s</string>
+    <string name="sniffer_v_idle_none">尚未收到数据</string>
+
+    <string name="sniffer_fix_title">解决方法</string>
+    <string name="sniffer_fix_revoked">如果不需要其他 VPN 应用，请将其关闭，然后重新开启 Sniffer。</string>
+    <string name="sniffer_fix_mitm_setup">请打开%1$s，重新完成各步骤。</string>
+    <string name="sniffer_fix_mitm_stopped">请重新开启 Sniffer。如果反复出现，请关闭插件的电池优化。</string>
+    <string name="sniffer_fix_stopped_error">请重新开启 Sniffer。如果反复出现，请将下方信息发送给开发者。</string>
+    <string name="sniffer_fix_svc_off">请开启服务。如果游戏正在运行，请重新启动游戏。</string>
+    <string name="sniffer_fix_no_data">如果没有恢复，请将下方信息发送给开发者。</string>
+    <string name="sniffer_fix_no_data_mitm">HTTPS 错误较多。请打开%1$s检查各步骤。</string>
+
+    <string name="sniffer_btn_start">开启 Sniffer</string>
+    <string name="sniffer_btn_restart">重新开启 Sniffer</string>
+    <string name="sniffer_btn_service">开启服务</string>
+    <string name="sniffer_btn_https">开启 HTTPS 捕获</string>
+    <string name="sniffer_btn_open_addon">打开插件应用</string>
+    <string name="sniffer_btn_addon_battery">插件电池设置</string>
+    <string name="sniffer_btn_samsung_sleep">永不休眠的应用</string>
+    <string name="sniffer_btn_retry">重试</string>
+    <string name="sniffer_retry_started">正在重新获取游戏服务器地址</string>
+
+    <string name="sniffer_checks_title">检查项目</string>
+    <string name="sniffer_check_on">Sniffer 已开启</string>
+    <string name="sniffer_check_on_for">Sniffer 已开启（%1$s）</string>
+    <string name="sniffer_check_vpn_permission">已允许 VPN 权限</string>
+    <string name="sniffer_check_service">%1$s 服务已开启</string>
+    <string name="sniffer_check_https">“%1$s”已开启</string>
+    <string name="sniffer_check_addon">插件已安装</string>
+    <string name="sniffer_check_ca">证书已安装</string>
+    <string name="sniffer_check_ca_unknown">证书：开启 Sniffer 时检查</string>
+    <string name="sniffer_check_ca_skipped">证书：已跳过</string>
+    <string name="sniffer_check_addon_connected">插件已连接</string>
+    <string name="sniffer_check_proxy">插件已就绪</string>
+    <string name="sniffer_check_https_ready">HTTPS 捕获已就绪</string>
+    <string name="sniffer_check_servers">已获取游戏服务器地址（%1$d/%2$d）</string>
+    <string name="sniffer_check_game_traffic">已确认游戏通信</string>
+    <string name="sniffer_check_game_data">已接收游戏数据（%1$d 条 · 最后 %2$s）</string>
+    <string name="sniffer_check_game_data_none">已接收游戏数据</string>
+    <string name="sniffer_check_passive">从游戏应用接收（%1$d 条 · 最后 %2$s）</string>
+
+    <string name="sniffer_details_show">查看详情</string>
+    <string name="sniffer_details_hide">收起详情</string>
+    <string name="sniffer_flow_title">数据流程</string>
+    <string name="sniffer_flow_server">发现游戏服务器</string>
+    <string name="sniffer_flow_requests">游戏请求</string>
+    <string name="sniffer_flow_responses">游戏响应</string>
+    <string name="sniffer_flow_delivered">已传递给服务</string>
+    <string name="sniffer_flow_undelivered">未传递</string>
+    <string name="sniffer_flow_discarded">未处理</string>
+    <string name="sniffer_flow_addon_errors">插件错误</string>
+    <string name="sniffer_recent_title">最近记录</string>
+    <string name="sniffer_recent_session">本次会话</string>
+    <string name="sniffer_recent_all">全部</string>
+    <string name="sniffer_recent_empty">没有记录</string>
+    <string name="sniffer_menu_clear">清除日志</string>
+    <string name="sniffer_clear_confirm">要清除此设备上的 Sniffer 日志吗？</string>
+
+    <string name="sniffer_cause_user_toggle">手动关闭</string>
+    <string name="sniffer_cause_automation">由自动化关闭</string>
+    <string name="sniffer_cause_passive">切换为被动模式</string>
+    <string name="sniffer_cause_revoked">其他 VPN 应用已启动</string>
+    <string name="sniffer_cause_mitm_stopped">HTTPS 捕获插件已退出</string>
+    <string name="sniffer_cause_mitm_setup">HTTPS 捕获的准备已失效</string>
+    <string name="sniffer_cause_session_lost">Sniffer 开启时应用已退出</string>
+    <string name="sniffer_cause_error">意外停止</string>
+
+    <string name="sniffer_ev_vpn_started">已开启 Sniffer</string>
+    <string name="sniffer_ev_vpn_stopped">已关闭 Sniffer</string>
+    <string name="sniffer_ev_vpn_revoked">其他 VPN 应用或系统关闭了 Sniffer</string>
+    <string name="sniffer_ev_vpn_establish_failed">无法开启 Sniffer</string>
+    <string name="sniffer_ev_vpn_handover_failed">无法重新连接 Sniffer</string>
+    <string name="sniffer_ev_vpn_native_exit">Sniffer 因内部错误停止</string>
+    <string name="sniffer_ev_session_lost">上次 Sniffer 开启时应用已退出</string>
+    <string name="sniffer_ev_session_end">Sniffer 使用总结</string>
+    <string name="sniffer_ev_checkpoint">1 小时总结</string>
+    <string name="sniffer_ev_kc_hosts_prefetched">已获取游戏服务器地址</string>
+    <string name="sniffer_ev_kc_hosts_prefetch_failed">无法获取游戏服务器地址</string>
+    <string name="sniffer_ev_kc_server_seen">已发现游戏服务器</string>
+    <string name="sniffer_ev_first_api">开始接收游戏数据</string>
+    <string name="sniffer_ev_no_api_after_server">可以看到游戏请求，但数据未传递给服务</string>
+    <string name="sniffer_ev_data_resumed">游戏数据已恢复接收</string>
+    <string name="sniffer_ev_mitm_connected">已连接 HTTPS 捕获插件</string>
+    <string name="sniffer_ev_mitm_running">HTTPS 捕获插件已就绪</string>
+    <string name="sniffer_ev_mitm_ca_missing">证书已被删除，已停止 HTTPS 捕获</string>
+    <string name="sniffer_ev_mitm_bind_failed">找不到 HTTPS 捕获插件</string>
+    <string name="sniffer_ev_mitm_start_failed">无法启动 HTTPS 捕获插件</string>
+    <string name="sniffer_ev_mitm_start_timeout">HTTPS 捕获插件未能及时启动</string>
+    <string name="sniffer_ev_mitm_stopped">HTTPS 捕获插件已退出</string>
+    <string name="sniffer_ev_mitm_tls_error">与游戏服务器的 HTTPS 连接失败</string>
+    <string name="sniffer_ev_mitm_error">HTTPS 捕获插件报告了错误</string>
+    <string name="sniffer_ev_vpn_cmd">Sniffer 命令</string>
+</resources>
