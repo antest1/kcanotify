@@ -304,6 +304,10 @@
             </intent-filter>
         </receiver>
 
+        <activity
+            android:name="com.antest1.kcanotify.activity.SnifferStatusActivity"
+            android:configChanges="locale|layoutDirection|orientation|screenSize" />
+
         <uses-library android:name="org.apache.http.legacy" android:required="false"/>
     </application>
 

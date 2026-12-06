@@ -8,6 +8,8 @@ public class SnifferSnapshot {
     public long now;
 
     public boolean sessionOpen;
+    /** The id of the open session, or of the last one; log entries carry it. */
+    public long sessionId;
     public long sessionStart;
     public String mode = KcaSnifferLog.MODE_OFF;
     public boolean tunnelDead;
@@ -17,6 +19,8 @@ public class SnifferSnapshot {
     public long lastStopTime;
     public long lastStopDuration;
     public boolean lastStopUnexpected;
+    /** The addon stage when the last MITM session ended, e.g. "bind"; null for VPN mode. */
+    public String lastStopMitmStage;
     public boolean acknowledged = true;
     public long lastNotifyTime;
 
@@ -35,7 +39,7 @@ public class SnifferSnapshot {
     public int problemEpisodes;
     public long lastPassiveTime;
     /** Hosts found in the last address prefetch; -1 before the first one. */
-    public int prefetchHostsOk;
+    public int prefetchHostsOk = -1;
     public int prefetchHostsTotal;
 
     public long[] counters = new long[KcaSnifferLog.Counter.values().length];

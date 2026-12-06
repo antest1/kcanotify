@@ -250,6 +250,8 @@ public final class KcaSnifferLog {
     private long lastStopTime = 0;
     private long lastStopDuration = 0;
     private boolean lastStopUnexpected = false;
+    // how far the addon got when the last session ended
+    private String lastStopMitmStage = null;
     private boolean acknowledged = true;
     private long lastNotifyTime = 0;
 
@@ -320,6 +322,7 @@ public final class KcaSnifferLog {
             lastStopTime = getLong(state, "last_stop_time");
             lastStopDuration = getLong(state, "last_stop_duration");
             lastStopUnexpected = getBoolean(state, "last_stop_unexpected");
+            lastStopMitmStage = getString(state, "last_stop_mitm_stage");
             acknowledged = !state.has("acknowledged") || state.get("acknowledged").getAsBoolean();
             lastNotifyTime = getLong(state, "last_notify_time");
             if (getBoolean(state, "session_open") && !sessionOpen) {
@@ -329,6 +332,7 @@ public final class KcaSnifferLog {
                 lastStopDuration = 0;
                 // a reboot or a killed process: shown in grey, not as an unexpected stop
                 lastStopUnexpected = false;
+                lastStopMitmStage = null;
                 acknowledged = true;
                 String reason = exitReason != null ? exitReason.get() : null;
                 String detail = "since=" + formatTime(start)
@@ -575,6 +579,7 @@ public final class KcaSnifferLog {
             lastStopTime = now;
             lastStopDuration = duration;
             lastStopUnexpected = unexpected;
+            lastStopMitmStage = MODE_MITM.equals(mode) ? mitmStage.key : null;
             acknowledged = !unexpected;
             tunnelDead = false;
             tunnelDeadCause = null;
@@ -878,6 +883,7 @@ public final class KcaSnifferLog {
             SnifferSnapshot s = new SnifferSnapshot();
             s.now = clock.getAsLong();
             s.sessionOpen = sessionOpen;
+            s.sessionId = sessionId;
             s.sessionStart = sessionStart;
             s.mode = mode;
             s.tunnelDead = tunnelDead;
@@ -886,6 +892,7 @@ public final class KcaSnifferLog {
             s.lastStopTime = lastStopTime;
             s.lastStopDuration = lastStopDuration;
             s.lastStopUnexpected = lastStopUnexpected;
+            s.lastStopMitmStage = lastStopMitmStage;
             s.acknowledged = acknowledged;
             s.lastNotifyTime = lastNotifyTime;
             s.mitmStage = mitmStage;
@@ -1011,6 +1018,7 @@ public final class KcaSnifferLog {
         state.addProperty("last_stop_time", lastStopTime);
         state.addProperty("last_stop_duration", lastStopDuration);
         state.addProperty("last_stop_unexpected", lastStopUnexpected);
+        if (lastStopMitmStage != null) state.addProperty("last_stop_mitm_stage", lastStopMitmStage);
         state.addProperty("acknowledged", acknowledged);
         state.addProperty("last_notify_time", lastNotifyTime);
         String text = gson.toJson(state);
