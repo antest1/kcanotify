@@ -32,6 +32,7 @@ import com.antest1.kcanotify.remote_capture.MitmAddon
 import com.antest1.kcanotify.sniffer.KcaHostPrefetch
 import com.antest1.kcanotify.sniffer.KcaSnifferLog
 import com.antest1.kcanotify.sniffer.SnifferEnv
+import com.antest1.kcanotify.sniffer.SnifferNotifier
 import com.antest1.kcanotify.sniffer.SnifferReport
 import com.antest1.kcanotify.sniffer.SnifferVerdict
 import com.antest1.kcanotify.ui.component.KcaComposeActivity
@@ -141,7 +142,14 @@ class SnifferStatusActivity : KcaComposeActivity() {
         addonVersion = if (addonInstalled) MitmAddon.getInstalledVersionName(this) else ""
     }
 
+    override fun onStart() {
+        super.onStart()
+        SnifferNotifier.statusScreenVisible = true
+        SnifferNotifier.cancel(this)
+    }
+
     override fun onStop() {
+        SnifferNotifier.statusScreenVisible = false
         super.onStop()
         // seen: the main chip and the notification no longer show the unexpected stop
         if (!isChangingConfigurations) KcaSnifferLog.get().acknowledge()

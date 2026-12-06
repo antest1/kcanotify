@@ -342,6 +342,7 @@ public final class KcaConstants {
     public static final int NOTI_AKASHI = 5;
     public static final int NOTI_SERVICE_STATUS = 6;
     public static final int NOTI_NOSAKI = 7;
+    public static final int NOTI_SNIFFER = 8;
 
     public static final int FRONT_NONE = 0;
     public static final int FRONT_EXP_SET = 2;

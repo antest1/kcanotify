@@ -122,6 +122,14 @@
     <string name="sniffer_ev_mitm_error">HTTPS 擷取附加元件回報了錯誤</string>
     <string name="sniffer_ev_vpn_cmd">Sniffer 指令</string>
 
+    <!-- the notification of an unexpected stop -->
+    <string name="sniffer_noti_channel">Sniffer 狀態</string>
+    <string name="sniffer_noti_title">Sniffer 已關閉</string>
+    <string name="sniffer_noti_tap">點一下查看重新開啟的方法。</string>
+    <string name="sniffer_noti_mitm_setup">「%1$s」的準備已失效（憑證或附加元件）。</string>
+    <string name="sniffer_noti_mitm_stopped">HTTPS 擷取附加元件已停止。</string>
+    <string name="sniffer_noti_stopped_error">意外停止了。</string>
+
     <!-- sending to the developer -->
     <string name="sniffer_contact_title">諮詢用資訊</string>
     <string name="sniffer_contact_guide">如果仍未解決，請擷取此畫面，或用下方的按鈕傳送給開發者。</string>

@@ -128,6 +128,14 @@
     <string name="sniffer_ev_mitm_error">The HTTPS capture addon reported an error</string>
     <string name="sniffer_ev_vpn_cmd">Sniffer command</string>
 
+    <!-- the notification of an unexpected stop -->
+    <string name="sniffer_noti_channel">Sniffer status</string>
+    <string name="sniffer_noti_title">The sniffer turned off</string>
+    <string name="sniffer_noti_tap">Tap to see how to turn it on again.</string>
+    <string name="sniffer_noti_mitm_setup">The %1$s setup is no longer complete (certificate or addon).</string>
+    <string name="sniffer_noti_mitm_stopped">The HTTPS capture addon stopped.</string>
+    <string name="sniffer_noti_stopped_error">It stopped unexpectedly.</string>
+
     <!-- sending to the developer -->
     <string name="sniffer_contact_title">Information for inquiries</string>
     <string name="sniffer_contact_guide">If this does not solve it, take a screenshot of this screen or send it to the developer with the button below.</string>
