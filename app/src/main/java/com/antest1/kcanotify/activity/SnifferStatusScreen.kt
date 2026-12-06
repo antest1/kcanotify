@@ -1,5 +1,6 @@
 package com.antest1.kcanotify.activity
 
+import android.os.Build
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,22 +22,27 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -48,7 +54,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +86,8 @@ class SnifferStatusState(
     val vpnPermission: Boolean,
     val addonInstalled: Boolean,
     val samsungSleep: Boolean,
+    /** The text for inquiries, also on the screen for screenshots. */
+    val summary: String,
 )
 
 class SnifferStatusActions(
@@ -91,6 +101,10 @@ class SnifferStatusActions(
     val samsungSleep: () -> Unit,
     val retryPrefetch: () -> Unit,
     val clearLogs: () -> Unit,
+    // the check lines go into the log file
+    val sendEmail: (checks: List<String>) -> Unit,
+    val copySummary: () -> Unit,
+    val share: (checks: List<String>) -> Unit,
 )
 
 private val ToneOkBack = Color(0xFFE3F5EA)
@@ -106,6 +120,7 @@ fun SnifferStatusScreen(state: SnifferStatusState, actions: SnifferStatusActions
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val retryMessage = stringResource(R.string.sniffer_retry_started)
+    val copiedMessage = stringResource(R.string.sniffer_send_copied)
     val withSnackbar = SnifferStatusActions(
         back = actions.back,
         startSniffer = actions.startSniffer,
@@ -120,6 +135,15 @@ fun SnifferStatusScreen(state: SnifferStatusState, actions: SnifferStatusActions
             scope.launch { snackbar.showSnackbar(retryMessage) }
         },
         clearLogs = actions.clearLogs,
+        sendEmail = actions.sendEmail,
+        copySummary = {
+            actions.copySummary()
+            // Android 13 and later show their own notice for a copy
+            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
+                scope.launch { snackbar.showSnackbar(copiedMessage) }
+            }
+        },
+        share = actions.share,
     )
 
     KcaScreen(
@@ -153,6 +177,7 @@ fun SnifferStatusScreen(state: SnifferStatusState, actions: SnifferStatusActions
                 VerdictBanner(state)
                 FixSection(state, withSnackbar)
                 ChecksSection(state)
+                ContactSection(state, withSnackbar)
                 DetailsSection(state)
             }
             SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
@@ -415,6 +440,90 @@ private fun ChecksSection(state: SnifferStatusState) {
                 Spacer(Modifier.width(8.dp))
                 Text(check.text, fontSize = 14.sp, color = KcaColors.DarkGray)
             }
+        }
+    }
+}
+
+// ---- for inquiries ----
+
+private fun checkLine(check: Check): String = when (check.ok) {
+    true -> "O "
+    false -> "X "
+    null -> "- "
+} + check.text
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ContactSection(state: SnifferStatusState, actions: SnifferStatusActions) {
+    var sheetOpen by rememberSaveable { mutableStateOf(false) }
+    // every part, not only the shown line
+    val checks = checksFor(state).flatMap { it.parts }.map(::checkLine)
+    Section(stringResource(R.string.sniffer_contact_title)) {
+        Text(stringResource(R.string.sniffer_contact_guide), fontSize = 14.sp, color = KcaColors.DarkGray)
+        Text(
+            state.summary,
+            fontSize = 12.sp, lineHeight = 17.sp, fontFamily = FontFamily.Monospace, color = KcaColors.DarkGray,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(ToneNeutralBack, RoundedCornerShape(8.dp))
+                .padding(12.dp),
+        )
+        KcaMainButton(text = stringResource(R.string.sniffer_send), onClick = { sheetOpen = true })
+        Text(stringResource(R.string.sniffer_send_privacy), fontSize = 12.sp, color = KcaColors.Grey)
+    }
+    if (!sheetOpen) return
+
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    // one action per opened sheet: the items can still be tapped while it slides away
+    var acted by remember { mutableStateOf(false) }
+    // the sheet is a window of its own: act after it is gone, so a snackbar shows on the screen
+    val closeThen: (() -> Unit) -> Unit = { then ->
+        if (!acted) {
+            acted = true
+            scope.launch { sheetState.hide() }.invokeOnCompletion {
+                sheetOpen = false
+                then()
+            }
+        }
+    }
+    ModalBottomSheet(onDismissRequest = { sheetOpen = false }, sheetState = sheetState) {
+        Column(modifier = Modifier.padding(bottom = 24.dp)) {
+            SheetItem(rememberVectorPainter(Icons.Filled.Email),
+                stringResource(R.string.sniffer_send_email), stringResource(R.string.sniffer_send_email_desc)) {
+                closeThen { actions.sendEmail(checks) }
+            }
+            SheetItem(painterResource(R.drawable.ic_sniffer_copy),
+                stringResource(R.string.sniffer_send_copy), stringResource(R.string.sniffer_send_copy_desc)) {
+                closeThen { actions.copySummary() }
+            }
+            SheetItem(rememberVectorPainter(Icons.Filled.Share),
+                stringResource(R.string.sniffer_send_share), stringResource(R.string.sniffer_send_share_desc)) {
+                closeThen { actions.share(checks) }
+            }
+            Text(
+                stringResource(R.string.sniffer_send_screenshot) + "\n" + stringResource(R.string.sniffer_send_privacy),
+                fontSize = 12.sp, color = KcaColors.Grey,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SheetItem(icon: Painter, title: String, desc: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = KcaColors.DarkGray, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(16.dp))
+        Column {
+            Text(title, fontSize = 15.sp, color = KcaColors.DarkGray)
+            Text(desc, fontSize = 12.sp, color = KcaColors.Grey)
         }
     }
 }

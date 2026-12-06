@@ -120,4 +120,47 @@
     <string name="sniffer_ev_mitm_tls_error">HTTPS connection to the game server failed</string>
     <string name="sniffer_ev_mitm_error">The HTTPS capture addon reported an error</string>
     <string name="sniffer_ev_vpn_cmd">Sniffer command</string>
+
+    <!-- sending to the developer -->
+    <string name="sniffer_contact_title">Information for inquiries</string>
+    <string name="sniffer_contact_guide">If this does not solve it, take a screenshot of this screen or send it to the developer with the button below.</string>
+    <string name="sniffer_send">Send to the developer</string>
+    <string name="sniffer_send_privacy">It is sent only when you send it yourself, never automatically. It holds the sniffer\'s activity (app and device info, game server labels, kinds and times of game traffic), but not your game account information (token) or the game\'s contents.</string>
+    <string name="sniffer_send_email">Email the developer (recommended)</string>
+    <string name="sniffer_send_email_desc">With the summary and the log file</string>
+    <string name="sniffer_send_copy">Copy the summary</string>
+    <string name="sniffer_send_copy_desc">Paste it where you ask</string>
+    <string name="sniffer_send_share">Share with another app</string>
+    <string name="sniffer_send_share_desc">The summary and the log file</string>
+    <string name="sniffer_send_screenshot">You can also send a screenshot of this screen.</string>
+    <string name="sniffer_send_subject">Sniffer inquiry</string>
+    <string name="sniffer_send_body">Please tell us what happened:</string>
+    <string name="sniffer_send_copied">Copied. Paste it where you ask.</string>
+    <!-- summary item names; values and codes stay in English -->
+    <string name="sniffer_rep_title">Sniffer status</string>
+    <string name="sniffer_rep_verdict">Result</string>
+    <string name="sniffer_rep_mode">Mode</string>
+    <string name="sniffer_rep_game">Game</string>
+    <string name="sniffer_rep_official">official app</string>
+    <string name="sniffer_rep_other">other app</string>
+    <string name="sniffer_rep_private_dns">Private DNS</string>
+    <string name="sniffer_rep_vpn_permission">VPN permission</string>
+    <string name="sniffer_rep_https">HTTPS capture</string>
+    <string name="sniffer_rep_service">Service</string>
+    <string name="sniffer_rep_addon">Addon</string>
+    <string name="sniffer_rep_connected">connected</string>
+    <string name="sniffer_rep_running">ready</string>
+    <string name="sniffer_rep_page">page</string>
+    <string name="sniffer_rep_on_for">On for</string>
+    <string name="sniffer_rep_reloads">Reconnects</string>
+    <string name="sniffer_rep_last_delivery">Last delivery</string>
+    <string name="sniffer_rep_none">none</string>
+    <string name="sniffer_rep_server">Server</string>
+    <string name="sniffer_rep_prefetch">Preloaded</string>
+    <string name="sniffer_rep_requests">Requests</string>
+    <string name="sniffer_rep_responses">Responses</string>
+    <string name="sniffer_rep_delivered">Delivered</string>
+    <string name="sniffer_rep_undelivered">undelivered</string>
+    <string name="sniffer_rep_recent">Recent</string>
+    <string name="sniffer_rep_last_stop">Last stop</string>
 </resources>

@@ -114,4 +114,47 @@
     <string name="sniffer_ev_mitm_tls_error">게임 서버와 HTTPS 연결에 실패했습니다</string>
     <string name="sniffer_ev_mitm_error">HTTPS 캡쳐 애드온이 오류를 알렸습니다</string>
     <string name="sniffer_ev_vpn_cmd">스니퍼 명령</string>
+
+    <!-- sending to the developer -->
+    <string name="sniffer_contact_title">문의용 정보</string>
+    <string name="sniffer_contact_guide">해결되지 않으면 이 화면을 캡처하거나, 아래 버튼으로 개발자에게 보내 주세요.</string>
+    <string name="sniffer_send">개발자에게 보내기</string>
+    <string name="sniffer_send_privacy">직접 보낼 때만 전송됩니다. 자동으로 보내지 않습니다. 스니퍼 동작 기록(앱·기기 정보, 게임 서버 구분 이름, 통신 종류와 시각)이 담기고, 게임 계정 정보(토큰)와 게임 내용은 들어가지 않습니다.</string>
+    <string name="sniffer_send_email">개발자에게 메일 보내기 (권장)</string>
+    <string name="sniffer_send_email_desc">진단 요약과 로그 파일이 함께 들어갑니다</string>
+    <string name="sniffer_send_copy">요약 복사</string>
+    <string name="sniffer_send_copy_desc">문의할 곳에 붙여넣기</string>
+    <string name="sniffer_send_share">다른 앱으로 공유</string>
+    <string name="sniffer_send_share_desc">진단 요약과 로그 파일</string>
+    <string name="sniffer_send_screenshot">이 화면을 캡처해서 보내도 됩니다.</string>
+    <string name="sniffer_send_subject">스니퍼 문의</string>
+    <string name="sniffer_send_body">어떤 상황인지 적어 주세요:</string>
+    <string name="sniffer_send_copied">복사했습니다. 문의할 곳에 붙여넣어 주세요.</string>
+    <!-- summary item names; values and codes stay in English -->
+    <string name="sniffer_rep_title">스니퍼 상태</string>
+    <string name="sniffer_rep_verdict">판정</string>
+    <string name="sniffer_rep_mode">모드</string>
+    <string name="sniffer_rep_game">게임</string>
+    <string name="sniffer_rep_official">공식 앱</string>
+    <string name="sniffer_rep_other">다른 앱</string>
+    <string name="sniffer_rep_private_dns">개인DNS</string>
+    <string name="sniffer_rep_vpn_permission">VPN권한</string>
+    <string name="sniffer_rep_https">HTTPS캡쳐</string>
+    <string name="sniffer_rep_service">서비스</string>
+    <string name="sniffer_rep_addon">애드온</string>
+    <string name="sniffer_rep_connected">연결</string>
+    <string name="sniffer_rep_running">실행</string>
+    <string name="sniffer_rep_page">페이지</string>
+    <string name="sniffer_rep_on_for">켜진 시간</string>
+    <string name="sniffer_rep_reloads">다시 붙임</string>
+    <string name="sniffer_rep_last_delivery">마지막 전달</string>
+    <string name="sniffer_rep_none">없음</string>
+    <string name="sniffer_rep_server">서버</string>
+    <string name="sniffer_rep_prefetch">미리 등록</string>
+    <string name="sniffer_rep_requests">요청</string>
+    <string name="sniffer_rep_responses">응답</string>
+    <string name="sniffer_rep_delivered">전달</string>
+    <string name="sniffer_rep_undelivered">미전달</string>
+    <string name="sniffer_rep_recent">최근</string>
+    <string name="sniffer_rep_last_stop">직전 종료</string>
 </resources>
