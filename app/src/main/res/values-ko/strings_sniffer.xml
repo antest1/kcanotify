@@ -122,6 +122,14 @@
     <string name="sniffer_ev_mitm_error">HTTPS 캡쳐 애드온이 오류를 알렸습니다</string>
     <string name="sniffer_ev_vpn_cmd">스니퍼 명령</string>
 
+    <!-- the notification of an unexpected stop -->
+    <string name="sniffer_noti_channel">스니퍼 상태</string>
+    <string name="sniffer_noti_title">스니퍼가 꺼졌습니다</string>
+    <string name="sniffer_noti_tap">눌러서 다시 켜는 방법을 확인하세요.</string>
+    <string name="sniffer_noti_mitm_setup">%1$s 준비가 풀렸습니다 (인증서 또는 애드온).</string>
+    <string name="sniffer_noti_mitm_stopped">HTTPS 캡쳐 애드온이 종료되었습니다.</string>
+    <string name="sniffer_noti_stopped_error">예기치 않게 멈췄습니다.</string>
+
     <!-- sending to the developer -->
     <string name="sniffer_contact_title">문의용 정보</string>
     <string name="sniffer_contact_guide">해결되지 않으면 이 화면을 캡처하거나, 아래 버튼으로 개발자에게 보내 주세요.</string>

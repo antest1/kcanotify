@@ -122,6 +122,14 @@
     <string name="sniffer_ev_mitm_error">HTTPS 捕获插件报告了错误</string>
     <string name="sniffer_ev_vpn_cmd">Sniffer 命令</string>
 
+    <!-- the notification of an unexpected stop -->
+    <string name="sniffer_noti_channel">Sniffer 状态</string>
+    <string name="sniffer_noti_title">Sniffer 已关闭</string>
+    <string name="sniffer_noti_tap">点击查看重新开启的方法。</string>
+    <string name="sniffer_noti_mitm_setup">“%1$s”的准备已失效（证书或插件）。</string>
+    <string name="sniffer_noti_mitm_stopped">HTTPS 捕获插件已停止。</string>
+    <string name="sniffer_noti_stopped_error">意外停止了。</string>
+
     <!-- sending to the developer -->
     <string name="sniffer_contact_title">咨询用信息</string>
     <string name="sniffer_contact_guide">如果仍未解决，请截取此画面，或用下面的按钮发送给开发者。</string>
