@@ -29,6 +29,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
 
 import com.antest1.kcanotify.KcaVpnService;
+import com.antest1.kcanotify.LocaleUtils;
 import com.antest1.kcanotify.MainActivity;
 import com.antest1.kcanotify.R;
 import com.antest1.kcanotify.remote_capture.interfaces.MitmListener;
@@ -137,7 +138,9 @@ public class MitmReceiver implements Runnable, MitmListener {
         if(!mAddon.connect(Context.BIND_IMPORTANT)) {
             mSnifferLog.event(KcaSnifferLog.Level.ERROR, "mitm_bind_failed",
                     "installed=" + (installed.isEmpty() ? "none" : installed));
-            Toast.makeText(mContext, "mitm_start_failed", Toast.LENGTH_LONG).show();
+            // the VPN service is not a BaseService: take the app language from here
+            Toast.makeText(mContext, LocaleUtils.getLocalizedContext(mContext)
+                    .getString(R.string.sniffer_ev_mitm_bind_failed), Toast.LENGTH_LONG).show();
             return false;
         }
         mSnifferLog.setMitmStage(KcaSnifferLog.MitmStage.BIND);
