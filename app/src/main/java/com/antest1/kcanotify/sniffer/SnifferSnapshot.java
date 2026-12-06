@@ -20,6 +20,12 @@ public class SnifferSnapshot {
     public boolean acknowledged = true;
     public long lastNotifyTime;
 
+    public KcaSnifferLog.MitmStage mitmStage = KcaSnifferLog.MitmStage.NONE;
+    public long mitmStartTime;
+    public long mitmRunningTime;
+    public String caState;
+    public String mitmAddonVersion;
+
     public long[] counters = new long[KcaSnifferLog.Counter.values().length];
 
     public long get(KcaSnifferLog.Counter c) {

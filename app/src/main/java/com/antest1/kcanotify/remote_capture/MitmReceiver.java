@@ -35,6 +35,7 @@ import com.antest1.kcanotify.remote_capture.interfaces.MitmListener;
 import com.antest1.kcanotify.mitm.MitmAPI;
 
 import com.antest1.kcanotify.KcaVpnData;
+import com.antest1.kcanotify.sniffer.KcaSnifferLog;
 
 import static com.antest1.kcanotify.KcaConstants.VPN_STOP_REASON;
 import static com.antest1.kcanotify.KcaVpnData.getDataFromNative;
@@ -70,7 +71,9 @@ public class MitmReceiver implements Runnable, MitmListener {
     private final MitmAPI.MitmConfig mConfig;
     private static final MutableLiveData<Status> proxyStatus = new MutableLiveData<>(Status.NOT_STARTED);
     private ParcelFileDescriptor mSocketFd;
+    private volatile boolean mStopped = false;
     private BufferedOutputStream mKeylog;
+    private final KcaSnifferLog mSnifferLog = KcaSnifferLog.get();
 
     private enum MsgType {
         UNKNOWN,
@@ -128,11 +131,16 @@ public class MitmReceiver implements Runnable, MitmListener {
     public boolean start() throws IOException {
         Log.d(TAG, "starting");
         proxyStatus.postValue(Status.STARTING);
+        String installed = MitmAddon.getInstalledVersionName(mContext);
+        mSnifferLog.mitmStarting(installed);
 
         if(!mAddon.connect(Context.BIND_IMPORTANT)) {
+            mSnifferLog.event(KcaSnifferLog.Level.ERROR, "mitm_bind_failed",
+                    "installed=" + (installed.isEmpty() ? "none" : installed));
             Toast.makeText(mContext, "mitm_start_failed", Toast.LENGTH_LONG).show();
             return false;
         }
+        mSnifferLog.setMitmStage(KcaSnifferLog.MitmStage.BIND);
 
         // mReg.addListener(this);
         return true;
@@ -140,6 +148,7 @@ public class MitmReceiver implements Runnable, MitmListener {
 
     public void stop() throws IOException {
         Log.d(TAG, "stopping");
+        mStopped = true;
 
         // mReg.removeListener(this);
 
@@ -186,8 +195,10 @@ public class MitmReceiver implements Runnable, MitmListener {
                 String header = istream.readLine();
 
                 if(header == null) {
-                    // received when the addon is stopped
-                    KcaVpnService.stop(VPN_STOP_REASON, KcaVpnService.CAUSE_MITM_EOF, mContext);
+                    // received when the addon is stopped; stop() clears the socket first
+                    boolean stoppedHere = mSocketFd == null;
+                    if (!stoppedHere) mSnifferLog.event(KcaSnifferLog.Level.WARN, "mitm_eof", "");
+                    KcaVpnService.stop(VPN_STOP_REASON, stoppedHere ? null : KcaVpnService.CAUSE_MITM_EOF, mContext);
                     break;
                 }
 
@@ -201,6 +212,8 @@ public class MitmReceiver implements Runnable, MitmListener {
                     msg_len = h.length;
                 } catch (IllegalArgumentException e) {
                     // CaptureService.requireInstance().reportError("[BUG] Invalid header received from the mitm plugin");
+                    mSnifferLog.event(KcaSnifferLog.Level.ERROR, "mitm_bad_header",
+                            "fields=" + header.split(":", -1).length);
                     KcaVpnService.stop(VPN_STOP_REASON, KcaVpnService.CAUSE_MITM_BAD_HEADER, mContext);
                     break;
                 }
@@ -231,6 +244,20 @@ public class MitmReceiver implements Runnable, MitmListener {
                 } else if(type == MsgType.RUNNING) {
                     Log.i(TAG, "MITM proxy is running");
                     proxyStatus.postValue(Status.RUNNING);
+                    mSnifferLog.mitmRunning();
+                } else if(type == MsgType.TLS_ERROR) {
+                    // e.g. the game app does not trust the certificate
+                    mSnifferLog.count(KcaSnifferLog.Counter.MITM_TLS_ERRORS);
+                    mSnifferLog.eventWithText(KcaSnifferLog.Level.WARN, "mitm_tls_error", "", asText(msg));
+                } else if(type == MsgType.HTTP_ERROR) {
+                    mSnifferLog.count(KcaSnifferLog.Counter.MITM_HTTP_ERRORS);
+                    mSnifferLog.eventWithText(KcaSnifferLog.Level.WARN, "mitm_http_error", "", asText(msg));
+                } else if(type == MsgType.TCP_ERROR) {
+                    // e.g. the addon could not connect to the server
+                    mSnifferLog.count(KcaSnifferLog.Counter.MITM_TCP_ERRORS);
+                    mSnifferLog.eventWithText(KcaSnifferLog.Level.WARN, "mitm_tcp_error", "", asText(msg));
+                } else if(type == MsgType.DATA_TRUNCATED) {
+                    mSnifferLog.count(KcaSnifferLog.Counter.MITM_TRUNCATED);
                 } else {
                     // assuming that only kc traffic is received (defined in `assets/kc_server_hosts.json`)
                     if (type == MsgType.HTTP_REQUEST || type == MsgType.HTTP_REPLY) {
@@ -255,6 +282,10 @@ public class MitmReceiver implements Runnable, MitmListener {
             proxyStatus.postValue(Status.NOT_STARTED);
 
         Log.i(TAG, "End receiving data");
+    }
+
+    private static String asText(byte[] msg) {
+        return new String(msg, 0, Math.min(msg.length, 1024), StandardCharsets.UTF_8);
     }
 
     private static MsgType parseMsgType(String str) {
@@ -307,9 +338,11 @@ public class MitmReceiver implements Runnable, MitmListener {
                     break;
                 case android.util.Log.WARN:
                     Log.w(TAG, msg.substring(2));
+                    mSnifferLog.eventWithText(KcaSnifferLog.Level.WARN, "mitm_addon_log", "level=W", msg.substring(2));
                     break;
                 case android.util.Log.ERROR:
                     Log.e(TAG, msg.substring(2));
+                    mSnifferLog.eventWithText(KcaSnifferLog.Level.WARN, "mitm_addon_log", "level=E", msg.substring(2));
                     break;
             }
         } catch (NumberFormatException ignored) {}
@@ -325,19 +358,27 @@ public class MitmReceiver implements Runnable, MitmListener {
 
     @Override
     public void onMitmServiceConnect() {
+        mSnifferLog.mitmConnected();
         // Ensure that no other instance is running
         mAddon.stopProxy();
 
         // when connected, verify that the certificate is installed before starting the proxy.
         // will continue on onMitmGetCaCertificateResult.
-        if(!mAddon.requestCaCertificate())
+        if(!mAddon.requestCaCertificate()) {
+            mSnifferLog.event(KcaSnifferLog.Level.ERROR, "mitm_ca_request_failed", "");
             mAddon.disconnect();
+        }
     }
 
     @Override
     public void onMitmGetCaCertificateResult(@Nullable String ca_pem) {
-        if(!MitmAddon.isCAInstallationSkipped(mContext) && !MitmUtils.isCAInstalled(ca_pem)) {
+        // a reply that comes after the stop: the addon is gone and nothing is to start
+        if (mStopped) return;
+        boolean skipped = MitmAddon.isCAInstallationSkipped(mContext);
+        if(!skipped && !MitmUtils.isCAInstalled(ca_pem)) {
             // The certificate has been uninstalled from the system
+            mSnifferLog.setCaState(KcaSnifferLog.CA_MISSING);
+            mSnifferLog.event(KcaSnifferLog.Level.WARN, "mitm_ca_missing", "");
             MitmUtils.showToastLong(mContext, R.string.cert_reinstall_required);
             MitmAddon.setDecryptionSetupDone(mContext, false);
             KcaVpnService.stop(VPN_STOP_REASON, KcaVpnService.CAUSE_MITM_CA_MISSING, mContext);
@@ -345,11 +386,15 @@ public class MitmReceiver implements Runnable, MitmListener {
         }
 
         // Certificate installation verified, start the proxy
+        mSnifferLog.setCaState(skipped ? KcaSnifferLog.CA_SKIPPED : KcaSnifferLog.CA_INSTALLED);
+        mSnifferLog.setMitmStage(KcaSnifferLog.MitmStage.CA_OK);
         mSocketFd = mAddon.startProxy(mConfig);
         if(mSocketFd == null) {
+            mSnifferLog.event(KcaSnifferLog.Level.ERROR, "mitm_proxy_start_failed", "");
             mAddon.disconnect();
             return;
         }
+        mSnifferLog.setMitmStage(KcaSnifferLog.MitmStage.PROXY_REQUESTED);
 
         if (MitmAddon.isDozeEnabled(mContext)) {
             MitmUtils.showToastLong(mContext, R.string.mitm_doze_notice);
@@ -365,6 +410,7 @@ public class MitmReceiver implements Runnable, MitmListener {
 
     @Override
     public void onMitmServiceDisconnect() {
+        mSnifferLog.event(KcaSnifferLog.Level.WARN, "mitm_disconnected", "kind=" + mAddon.getDisconnectKind());
         // Stop the capture if running, CaptureService will call MitmReceiver::stop
         KcaVpnService.stop(VPN_STOP_REASON, KcaVpnService.CAUSE_MITM_DISCONNECTED, mContext);
     }
