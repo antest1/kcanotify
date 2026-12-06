@@ -121,7 +121,8 @@ public final class SnifferNotifier {
         manager.notify(NOTIFICATION_ID, builder.build());
     }
 
-    private static String reasonText(Context context, SnifferVerdict v) {
+    /** Also shown in the verdict preview of debug builds. */
+    public static String reasonText(Context context, SnifferVerdict v) {
         switch (v.code) {
             case SnifferVerdict.MITM_SETUP:
                 return context.getString(R.string.sniffer_noti_mitm_setup, context.getString(R.string.tls_decryption));
