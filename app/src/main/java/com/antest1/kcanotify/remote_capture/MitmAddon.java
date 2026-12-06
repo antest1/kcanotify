@@ -57,6 +57,8 @@ public class MitmAddon {
     private final MitmListener mReceiver;
     private final Messenger mMessenger;
     private Messenger mService;
+    // bound, connected or not: an addon that never connects still holds a binding
+    private boolean mBound;
     private boolean mStopRequested;
     // how the last connection ended, for the diagnostics log
     private String mDisconnectKind = "";
@@ -251,20 +253,22 @@ public class MitmAddon {
             mService = null;
             return false;
         }
+        mBound = true;
         return true;
     }
 
     // This must be always called after connect, e.g. in the OnDestroy
     public void disconnect() {
-        if(mService != null) {
+        if(mBound) {
             Log.i(TAG, "Unbinding service...");
             try {
                 mContext.unbindService(mConnection);
             } catch (IllegalArgumentException ignored) {
                 Log.w(TAG, "unbindService failed");
             }
-            mService = null;
+            mBound = false;
         }
+        mService = null;
     }
 
     public boolean isConnected() {
