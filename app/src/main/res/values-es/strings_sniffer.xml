@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sniffer_status_title">Estado del sniffer</string>
+    <!-- the main screen chip and the settings entry -->
+    <string name="sniffer_chip_ok">Sniffer correcto</string>
+    <string name="sniffer_chip_waiting">Sniffer en espera</string>
+    <string name="sniffer_chip_problem">Revisa el sniffer</string>
+    <string name="sniffer_chip_service_off">Servicio apagado</string>
+    <string name="sniffer_setting_title">Ver el estado del sniffer</string>
+    <string name="sniffer_setting_desc">Comprueba si llegan los datos del juego y qué hacer si no llegan</string>
 
     <string name="sniffer_v_passive">Modo pasivo. La app del juego envía los datos del juego.</string>
     <string name="sniffer_v_revoked">El sniffer se apagó porque se inició otra app de VPN o se quitó la conexión VPN</string>

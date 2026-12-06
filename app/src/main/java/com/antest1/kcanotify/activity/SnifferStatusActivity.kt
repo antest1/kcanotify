@@ -20,13 +20,10 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.preference.PreferenceManager
 import com.antest1.kcanotify.BuildConfig
 import com.antest1.kcanotify.KcaConstants
 import com.antest1.kcanotify.KcaDBHelper
-import com.antest1.kcanotify.KcaService
 import com.antest1.kcanotify.KcaUtils
-import com.antest1.kcanotify.KcaVpnData
 import com.antest1.kcanotify.MainActivity
 import com.antest1.kcanotify.MitmSetupWizardActivity
 import com.antest1.kcanotify.R
@@ -34,6 +31,7 @@ import com.antest1.kcanotify.mitm.MitmAPI
 import com.antest1.kcanotify.remote_capture.MitmAddon
 import com.antest1.kcanotify.sniffer.KcaHostPrefetch
 import com.antest1.kcanotify.sniffer.KcaSnifferLog
+import com.antest1.kcanotify.sniffer.SnifferEnv
 import com.antest1.kcanotify.sniffer.SnifferReport
 import com.antest1.kcanotify.sniffer.SnifferVerdict
 import com.antest1.kcanotify.ui.component.KcaComposeActivity
@@ -151,7 +149,7 @@ class SnifferStatusActivity : KcaComposeActivity() {
 
     private fun refresh() {
         val snapshot = KcaSnifferLog.get().snapshot()
-        val env = env()
+        val env = SnifferEnv.read(this)
         val verdict = SnifferVerdict.of(snapshot, env)
         state.value = SnifferStatusState(
             snapshot = snapshot,
@@ -270,19 +268,6 @@ class SnifferStatusActivity : KcaComposeActivity() {
             }
         }
         return null
-    }
-
-    private fun env(): SnifferVerdict.Env {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val env = SnifferVerdict.Env()
-        env.officialApp = KcaConstants.KC_PACKAGE_NAME == KcaUtils.getStringPreferences(this, KcaConstants.PREF_KC_PACKAGE)
-        // like MainViewModel.getSnifferMode: the official app always uses the sniffer
-        val mode = KcaUtils.getStringPreferences(this, KcaConstants.PREF_SNIFFER_MODE)?.toIntOrNull()
-        env.passiveMode = !env.officialApp && mode != null && mode != KcaConstants.SNIFFER_ACTIVE
-        env.serviceOn = KcaService.getServiceStatus() && prefs.getBoolean(KcaConstants.PREF_SVC_ENABLED, false)
-        env.httpsSetting = KcaUtils.getBooleanPreferences(this, KcaConstants.PREF_USE_TLS_DECRYPTION)
-        env.knownServers = KcaVpnData.knownServerCount()
-        return env
     }
 
     private fun openMain(action: String) {
