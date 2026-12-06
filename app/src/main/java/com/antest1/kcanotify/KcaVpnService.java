@@ -32,6 +32,7 @@ import com.antest1.kcanotify.remote_capture.MitmReceiver;
 import com.antest1.kcanotify.sniffer.KcaHostPrefetch;
 import com.antest1.kcanotify.sniffer.KcaSnifferLog;
 import com.antest1.kcanotify.sniffer.MitmStartWatch;
+import com.antest1.kcanotify.sniffer.SnifferNotifier;
 import com.antest1.kcanotify.sniffer.SnifferSnapshot;
 import com.antest1.kcanotify.sniffer.SnifferText;
 import com.google.gson.JsonArray;
@@ -131,6 +132,9 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
     private String lastEstablishError = null;
     // the cause of the stop asked last, for a stop command that is lost with the service
     private volatile String askedStopCause = null;
+    // the death of the tunnel was told: the end of its session is not told again, and the
+    // toggle is left to the user, who may be turning the sniffer on again
+    private volatile boolean deathTold = false;
     // onRevoke comes within this time after a revoke closed the tunnel
     private static final long REVOKE_WAIT_MS = 2000;
 
@@ -288,7 +292,10 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
                 snifferLog.event(ex instanceof SnifferStartException ? KcaSnifferLog.Level.INFO : KcaSnifferLog.Level.ERROR,
                         "vpn_cmd_failed", cmd + " error=" + ex.getClass().getSimpleName());
                 // a reload can fail before it touches a running tunnel
-                if (cmd == Command.reload && tunnelThread == null) snifferLog.setTunnelDead("vpn_cmd_failed");
+                if (cmd == Command.reload && tunnelThread == null) {
+                    snifferLog.setTunnelDead("vpn_cmd_failed");
+                    onTunnelDead();
+                }
 
                 if (cmd == Command.start || cmd == Command.reload) {
                     if (VpnService.prepare(KcaVpnService.this) == null) {
@@ -308,6 +315,9 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
             if (vpn != null && tunnelThread == null) {
                 // the tunnel stopped by itself (native exit, failed reload): set it up again
                 Log.w(TAG, "Restarting a stopped tunnel");
+                // turned on again: a new stop is told even soon after the last one; a reload
+                // keeps the limit, so a flapping network does not notify over and over
+                snifferLog.setLastNotifyTime(0);
                 stopNative(vpn);
                 // stopNative clears the sessions only with a running thread
                 jni_clear(jni_context);
@@ -320,6 +330,7 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
                 if (vpn == null) {
                     snifferLog.event(KcaSnifferLog.Level.ERROR, "vpn_establish_failed", "error=" + lastEstablishError);
                     snifferLog.setTunnelDead("vpn_establish_failed");
+                    onTunnelDead();
                     throw new SnifferStartException("Failed");
                 }
 
@@ -376,6 +387,7 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
                         if (vpn == null) {
                             snifferLog.event(KcaSnifferLog.Level.ERROR, "vpn_handover_failed", "error=" + lastEstablishError);
                             snifferLog.setTunnelDead("vpn_handover_failed");
+                            onTunnelDead();
                             throw new SnifferStartException("Handover failed");
                         }
                     }
@@ -528,11 +540,13 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
         super.onRevoke();
     }
 
-    // an unexpected stop turns the toggle off; a stop by the user already did
+    // an unexpected stop turns the toggle off and is told; a stop by the user already did,
+    // and so did the death of the tunnel that a later stop only clears up
     private void endSnifferSession() {
-        if (!snifferLog.endSession(snifferSessionId)) return;
+        if (!snifferLog.endSession(snifferSessionId) || deathTold) return;
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
         prefs.edit().putBoolean("enabled", false).apply();
+        SnifferNotifier.onUnexpectedStop(this);
     }
 
     private Builder getBuilder() {
@@ -833,6 +847,12 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
         long sessionId = snifferLog.startSession(tls_enabled ? KcaSnifferLog.MODE_MITM : KcaSnifferLog.MODE_VPN);
         boolean newSession = sessionId != snifferSessionId;
         snifferSessionId = sessionId;
+        // the sniffer is on again: a new stop is told even soon after the last one
+        if (newSession) {
+            SnifferNotifier.cancel(this);
+            snifferLog.setLastNotifyTime(0);
+            deathTold = false;
+        }
         // game server addresses for the addon, in case the game's DNS queries skip the tunnel;
         // in the background, and on a reload only when the last one is old
         if (tls_enabled) KcaHostPrefetch.start(this, newSession);
@@ -882,7 +902,11 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
             });
             //tunnelThread.setPriority(Thread.MAX_PRIORITY);
             tunnelThread.start();
-            snifferLog.setTunnelAlive();
+            // the tunnel runs again in the same session: the stop notification is out of date
+            if (snifferLog.setTunnelAlive()) {
+                SnifferNotifier.cancel(this);
+                deathTold = false;
+            }
 
             Log.i(TAG, "Started tunnel thread");
         }
@@ -960,6 +984,18 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
         boolean failure = open ? !snifferLog.hasPendingStopCause() : CAUSE_NATIVE_EXIT.equals(s.lastStopCause);
         snifferLog.eventWithText(failure ? KcaSnifferLog.Level.ERROR : KcaSnifferLog.Level.WARN,
                 "vpn_native_exit", "nums=" + SnifferText.numbersOnly(reason), reason);
+        // not when a reload has the tunnel running again
+        if (open && s.tunnelDead) onTunnelDead();
+    }
+
+    // the tunnel died in the background while the session stays open: told like a stop,
+    // except after a revoke or a stop on purpose, whose session end tells or skips it;
+    // without an open session (a start that failed) an older stop is not told again
+    private void onTunnelDead() {
+        if (snifferLog.isSessionOpen() && !snifferLog.hasPendingStopCause()) {
+            deathTold = true;
+            SnifferNotifier.onUnexpectedStop(this);
+        }
     }
 
     // Called from native code

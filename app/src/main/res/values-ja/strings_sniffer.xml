@@ -122,6 +122,14 @@
     <string name="sniffer_ev_mitm_error">HTTPSキャプチャアドオンがエラーを報告しました</string>
     <string name="sniffer_ev_vpn_cmd">スニファーのコマンド</string>
 
+    <!-- the notification of an unexpected stop -->
+    <string name="sniffer_noti_channel">スニファーの状態</string>
+    <string name="sniffer_noti_title">スニファーがオフになりました</string>
+    <string name="sniffer_noti_tap">タップして、もう一度オンにする方法を確認してください。</string>
+    <string name="sniffer_noti_mitm_setup">「%1$s」の準備が外れました（証明書またはアドオン）。</string>
+    <string name="sniffer_noti_mitm_stopped">HTTPSキャプチャのアドオンが終了しました。</string>
+    <string name="sniffer_noti_stopped_error">予期せず停止しました。</string>
+
     <!-- sending to the developer -->
     <string name="sniffer_contact_title">問い合わせ用の情報</string>
     <string name="sniffer_contact_guide">解決しない場合は、この画面をスクリーンショットするか、下のボタンで開発者に送ってください。</string>

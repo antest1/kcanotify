@@ -122,6 +122,14 @@
     <string name="sniffer_ev_mitm_error">El complemento de captura HTTPS informó un error</string>
     <string name="sniffer_ev_vpn_cmd">Comando del sniffer</string>
 
+    <!-- the notification of an unexpected stop -->
+    <string name="sniffer_noti_channel">Estado del sniffer</string>
+    <string name="sniffer_noti_title">El sniffer se apagó</string>
+    <string name="sniffer_noti_tap">Toca para ver cómo volver a encenderlo.</string>
+    <string name="sniffer_noti_mitm_setup">La preparación de «%1$s» ya no está completa (certificado o complemento).</string>
+    <string name="sniffer_noti_mitm_stopped">El complemento de captura HTTPS se detuvo.</string>
+    <string name="sniffer_noti_stopped_error">Se detuvo de forma inesperada.</string>
+
     <!-- sending to the developer -->
     <string name="sniffer_contact_title">Información para consultas</string>
     <string name="sniffer_contact_guide">Si no se resuelve, haz una captura de esta pantalla o envíala al desarrollador con el botón de abajo.</string>

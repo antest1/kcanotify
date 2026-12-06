@@ -530,12 +530,14 @@ public final class KcaSnifferLog {
         }
     }
 
-    public void setTunnelAlive() {
+    /** true when a dead tunnel of the open session runs again. */
+    public boolean setTunnelAlive() {
         synchronized (lock) {
-            if (!sessionOpen || !tunnelDead) return;
+            if (!sessionOpen || !tunnelDead) return false;
             tunnelDead = false;
             tunnelDeadCause = null;
             setKey("sniffer_state", "running");
+            return true;
         }
     }
 
