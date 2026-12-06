@@ -4,6 +4,7 @@ package com.antest1.kcanotify;
 import android.os.Handler;
 import android.util.Log;
 
+import com.antest1.kcanotify.sniffer.KcaSnifferLog;
 import com.google.gson.JsonObject;
 
 import org.apache.commons.lang3.ArrayUtils;
@@ -80,7 +81,10 @@ public class KcaVpnData {
         String addrstr = new String(addr);
         Log.e("KCAD", "registerKcaServer "+ hoststr + ": " + addrstr + " - " + hoststr.contains(kcHostPostfix));
         if (hoststr.contains(kcHostPostfix)) {
-            prefixCheckList.add(addrstr);
+            KcaSnifferLog log = KcaSnifferLog.get();
+            // the game looks its server up again and again: only a new address counts
+            if (prefixCheckList.add(addrstr)) log.count(KcaSnifferLog.Counter.DNS_REGISTERED);
+            log.putLabel(addrstr, hoststr);
         }
     }
 
@@ -97,6 +101,9 @@ public class KcaVpnData {
                 if (headstr.contains("Host: ") && headstr.contains(kcHostPostfix + "\r\n")) {
                     Log.e("KCAD", "kcs detected: " + taddrstr);
                     prefixCheckList.add(taddrstr);
+                    KcaSnifferLog log = KcaSnifferLog.get();
+                    log.count(KcaSnifferLog.Counter.HOST_HEADER_DETECTED);
+                    log.putLabel(taddrstr, getHostHeader(headstr));
                     return 1;
                 }
             }
@@ -117,6 +124,7 @@ public class KcaVpnData {
         String requestUri = "";
         byte[] requestData = new byte[]{};
         byte[] responseData = new byte[]{};
+        KcaSnifferLog log = KcaSnifferLog.get();
 
         try {
             if (source != null && target != null) {
@@ -128,6 +136,8 @@ public class KcaVpnData {
             }
 
             if (type == REQUEST) {
+                log.count(KcaSnifferLog.Counter.REQ_TOTAL);
+                log.gameTraffic("request");
                 requestData = data;
                 String requestDataStr = new String(requestData);
                 if (requestDataStr.contains(HTTP_HEADER_END)) {
@@ -135,12 +145,15 @@ public class KcaVpnData {
                     String[] requestHeaders = requestHeaderBody[0].split("\r\n");
                     requestUri = getApiUriPath(requestHeaders[0].split(" ")[1]);
                     if (checkKcVersion(requestUri) || checkKcApi(requestUri)) {
+                        if (checkKcApi(requestUri)) log.apiRequest();
                         byte[] requestBody = requestHeaderBody[1].getBytes();
                         requestUriMap.put(tstamp, requestUri);
                         requestDataMap.put(tstamp, ArrayUtils.toObject(requestBody));
                     }
                 }
             } else if (type == RESPONSE) {
+                log.count(KcaSnifferLog.Counter.RES_TOTAL);
+                log.gameTraffic("response");
                 responseData = data;
                 String responseDataStr = new String(data);
                 if (responseDataStr.contains(HTTP_HEADER_END)) {
@@ -169,23 +182,34 @@ public class KcaVpnData {
                         }
                     }
 
-                    if (requestUriMap.containsKey(tstamp)) {
+                    if (!requestUriMap.containsKey(tstamp)) {
+                        // resources are not kept as requests: count only the API-like responses
+                        if (contentType.equals("text/plain")) log.count(KcaSnifferLog.Counter.RES_UNMATCHED);
+                    } else {
                         requestUri = requestUriMap.get(tstamp);
                         Log.e("KCAV", KcaUtils.format("%d %s", tstamp, requestUri));
                         byte[] requestBody = ArrayUtils.toPrimitive(requestDataMap.get(tstamp));
                         if (requestBody == null) requestBody = new byte[]{};
 
                         if (checkKcVersion(requestUri) || checkKcApi(requestUri)) {
+                            if (checkKcApi(requestUri) && !contentType.equals("text/plain")) {
+                                log.count(KcaSnifferLog.Counter.RES_NOT_TEXT);
+                            }
                             KcaHandler k = new KcaHandler(
-                                    handler, requestUri, requestBody, responseBody, false);
+                                    handler, requestUri, requestBody, responseBody, false).fromSniffer();
                             executorService.execute(k);
                             requestUriMap.remove(tstamp);
                             requestDataMap.remove(tstamp);
                         }
                     }
+                } else if (tstamp != 0 && requestUriMap.containsKey(tstamp)) {
+                    // an API response of the addon without a header; resources come empty on
+                    // purpose, and VPN mode gets the following segments of a response here
+                    log.count(KcaSnifferLog.Counter.RES_EMPTY);
                 }
             }
         } catch (Exception e) {
+            log.count(KcaSnifferLog.Counter.PARSE_EXCEPTION);
             e.printStackTrace();
             String error_uri = KCA_API_VPN_DATA_ERROR;
             String empty_request = "";
@@ -201,10 +225,18 @@ public class KcaVpnData {
             }
             KcaHandler k = new KcaHandler(
                     handler, error_uri,
-                    empty_request.getBytes(),error_data.toString().getBytes(), false);
+                    empty_request.getBytes(),error_data.toString().getBytes(), false).fromSniffer();
             executorService.execute(k);
             Log.e("KCA", getStringFromException(e));
         }
+    }
+
+    // the host of the "Host:" line, for the log label of the address
+    private static String getHostHeader(String header) {
+        for (String line : header.split("\r\n")) {
+            if (line.startsWith("Host: ")) return line.substring(6).trim();
+        }
+        return null;
     }
 
     private static boolean checkKcVersion(String uri) {
@@ -231,6 +263,7 @@ public class KcaVpnData {
         try {
             return gzipdecompress(data);
         } catch (Exception e) {
+            KcaSnifferLog.get().count(KcaSnifferLog.Counter.GZIP_FAILED);
             String hex = byteArrayToHex(data);
             if (hex.length() > 256) hex = hex.substring(0, 256);
             Log.e("KCA", "data: " + hex);
