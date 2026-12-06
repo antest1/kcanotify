@@ -1,6 +1,7 @@
 package com.antest1.kcanotify;
 
 import com.antest1.kcanotify.remote_capture.MitmAddon;
+import com.antest1.kcanotify.sniffer.SnifferMainChip;
 import com.antest1.kcanotify.viewmodel.MainViewModel;
 import com.google.android.material.bottomappbar.BottomAppBar;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -100,6 +101,7 @@ public class MainActivity extends BaseActivity {
     public static Handler sHandler;
     TextView textDescription;
     Button textMainUpdate, textSpecial, textSpecial2;
+    SnifferMainChip snifferChip;
     BottomAppBar bottomAppBar;
     FrameLayout bottomSheet;
     BottomSheetBehavior<FrameLayout> bottomSheetBehavior;
@@ -287,6 +289,9 @@ public class MainActivity extends BaseActivity {
         textSpecial2 = findViewById(R.id.textSpecial2);
         textSpecial2.setText(getString(R.string.notification_message));
         textSpecial2.setOnClickListener(v -> showWebPage(KCANOTIFY_NOTICE_LINK));
+
+        snifferChip = new SnifferMainChip(this, findViewById(R.id.snifferChip),
+                findViewById(R.id.snifferChipRow), findViewById(R.id.chipGroup));
     }
 
     @Override
@@ -316,6 +321,8 @@ public class MainActivity extends BaseActivity {
             warnType[REQUEST_OVERLAY_PERMISSION] = !checkOverlayPermission();
         }
         setWarning();
+        // while visible: also in split screen without the focus, where Android 7-9 pause it
+        snifferChip.start();
     }
 
     @SuppressLint("ApplySharedPref")
@@ -331,6 +338,12 @@ public class MainActivity extends BaseActivity {
         handleRestartServiceIntent(getIntent());
         handleRestartSnifferIntent(getIntent());
         setUpdateDot();
+    }
+
+    @Override
+    protected void onStop() {
+        snifferChip.stop();
+        super.onStop();
     }
 
     // a small red dot (M3 small badge) on the icon of the update chip while the last check found updates;

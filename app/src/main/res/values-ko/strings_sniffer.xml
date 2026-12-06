@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sniffer_status_title">스니퍼 상태</string>
+    <!-- the main screen chip and the settings entry -->
+    <string name="sniffer_chip_ok">스니퍼 정상</string>
+    <string name="sniffer_chip_waiting">스니퍼 대기 중</string>
+    <string name="sniffer_chip_problem">스니퍼 확인 필요</string>
+    <string name="sniffer_chip_service_off">서비스 꺼짐</string>
+    <string name="sniffer_setting_title">스니퍼 상태 확인</string>
+    <string name="sniffer_setting_desc">게임 데이터가 들어오는지, 안 될 때 무엇을 하면 되는지 확인합니다</string>
 
     <string name="sniffer_v_passive">수동 모드입니다. 게임 데이터는 게임 앱이 보내 줍니다.</string>
     <string name="sniffer_v_revoked">다른 VPN 앱이 켜졌거나 VPN 연결이 해제되어 스니퍼가 꺼졌습니다</string>

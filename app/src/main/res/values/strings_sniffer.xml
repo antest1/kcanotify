@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sniffer_status_title">Sniffer status</string>
+    <!-- the main screen chip and the settings entry -->
+    <string name="sniffer_chip_ok">Sniffer OK</string>
+    <string name="sniffer_chip_waiting">Sniffer waiting</string>
+    <string name="sniffer_chip_problem">Check the sniffer</string>
+    <string name="sniffer_chip_service_off">Service off</string>
+    <string name="sniffer_setting_title">Check the sniffer status</string>
+    <string name="sniffer_setting_desc">See whether the game data comes in, and what to do when it does not</string>
 
     <!-- result: one sentence, then a short explanation -->
     <string name="sniffer_v_passive">Passive mode. The game app sends the game data.</string>

@@ -217,6 +217,18 @@
         app:iconSpaceReserved="false">
 
         <Preference
+            app:iconSpaceReserved="false"
+            android:key="sniffer_status"
+            android:persistent="false"
+            android:title="@string/sniffer_setting_title"
+            android:summary="@string/sniffer_setting_desc">
+            <intent
+                android:action="android.intent.action.VIEW"
+                android:targetPackage="com.antest1.kcanotify"
+                android:targetClass="com.antest1.kcanotify.activity.SnifferStatusActivity" />
+        </Preference>
+
+        <Preference
             android:defaultValue=""
             app:iconSpaceReserved="false"
             android:key="kca_sniffer_allow"

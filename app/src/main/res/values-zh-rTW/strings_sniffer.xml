@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sniffer_status_title">Sniffer 狀態</string>
+    <!-- the main screen chip and the settings entry -->
+    <string name="sniffer_chip_ok">Sniffer 正常</string>
+    <string name="sniffer_chip_waiting">Sniffer 等待中</string>
+    <string name="sniffer_chip_problem">請檢查 Sniffer</string>
+    <string name="sniffer_chip_service_off">服務已關閉</string>
+    <string name="sniffer_setting_title">查看 Sniffer 狀態</string>
+    <string name="sniffer_setting_desc">查看遊戲資料是否傳入，以及無法傳入時該怎麼做</string>
 
     <string name="sniffer_v_passive">目前為被動模式。遊戲資料由遊戲應用程式傳送。</string>
     <string name="sniffer_v_revoked">由於其他 VPN 應用程式已啟動或 VPN 連線已中斷，Sniffer 已關閉</string>
