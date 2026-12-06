@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.multidex.MultiDex;
 import androidx.multidex.MultiDexApplication;
 
+import com.antest1.kcanotify.sniffer.KcaSnifferLog;
 import com.google.firebase.analytics.FirebaseAnalytics;
 
 import java.lang.ref.WeakReference;
@@ -25,6 +26,7 @@ public class KcaApplication extends MultiDexApplication {
         mInstance = new WeakReference<>(this);
         LocaleUtils.setLocaleFromPreference(this);
         FirebaseAnalytics.getInstance(this);
+        KcaSnifferLog.init(this);
     }
 
     public static @NonNull KcaApplication getInstance() {
