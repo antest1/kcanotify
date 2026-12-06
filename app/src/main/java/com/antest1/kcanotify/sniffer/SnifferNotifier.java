@@ -30,7 +30,7 @@ import com.antest1.kcanotify.activity.SnifferStatusActivity;
 public final class SnifferNotifier {
     public static final String CHANNEL_ID = "kca_sniffer_status_channel";
     public static final long MIN_INTERVAL_MS = 30 * 60_000L;
-    private static final int NOTIFICATION_ID = KcaUtils.getNotificationId(KcaConstants.NOTI_SNIFFER, 0);
+    public static final int NOTIFICATION_ID = KcaUtils.getNotificationId(KcaConstants.NOTI_SNIFFER, 0);
 
     /** Set by the status screen while it is visible: it shows the stop by itself. */
     public static volatile boolean statusScreenVisible = false;

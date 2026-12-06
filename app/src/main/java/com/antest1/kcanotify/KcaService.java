@@ -27,6 +27,7 @@ import android.os.PowerManager;
 import android.os.StrictMode;
 import android.os.SystemClock;
 import android.os.Vibrator;
+import android.service.notification.StatusBarNotification;
 
 import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
@@ -39,6 +40,7 @@ import android.util.Log;
 import android.widget.Toast;
 
 import com.antest1.kcanotify.sniffer.KcaSnifferLog;
+import com.antest1.kcanotify.sniffer.SnifferNotifier;
 import com.google.firebase.crashlytics.FirebaseCrashlytics;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -476,7 +478,14 @@ public class KcaService extends BaseService {
         if (foregroundCheck != null) foregroundCheck.exit();
         foregroundCheck = null;
         if (notifiManager != null) {
-            notifiManager.cancelAll();
+            // all but the sniffer's notice, which is about the VPN service and outlives this one
+            try {
+                for (StatusBarNotification n : notifiManager.getActiveNotifications()) {
+                    if (n.getId() != SnifferNotifier.NOTIFICATION_ID) notifiManager.cancel(n.getTag(), n.getId());
+                }
+            } catch (RuntimeException e) {
+                notifiManager.cancelAll();
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 notifiManager.deleteNotificationChannel(getServiceChannelId());
             }
