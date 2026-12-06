@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sniffer_status_title">スニファーの状態</string>
+    <!-- the main screen chip and the settings entry -->
+    <string name="sniffer_chip_ok">スニファー正常</string>
+    <string name="sniffer_chip_waiting">スニファー待機中</string>
+    <string name="sniffer_chip_problem">スニファーを確認</string>
+    <string name="sniffer_chip_service_off">サービスがオフ</string>
+    <string name="sniffer_setting_title">スニファーの状態を確認</string>
+    <string name="sniffer_setting_desc">ゲームデータが届いているか、届かないときに何をすればよいかを確認します</string>
 
     <string name="sniffer_v_passive">パッシブモードです。ゲームデータはゲームアプリから送られます。</string>
     <string name="sniffer_v_revoked">別のVPNアプリが起動したか、VPN接続が解除されたため、スニファーがオフになりました</string>

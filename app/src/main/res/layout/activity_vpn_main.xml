@@ -73,6 +73,22 @@
                         android:text="@string/ma_svc_toggleoff"
                         android:textSize="@dimen/activity_main_btn_textsize" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                <!-- the sniffer state; moved to the bottom chips on a short screen -->
+                <FrameLayout
+                    android:id="@+id/snifferChipRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:visibility="gone">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/snifferChip"
+                        style="@style/Widget.Material3.Chip.Assist"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical|start"
+                        android:visibility="gone" />
+                </FrameLayout>
             </LinearLayout>
 
             <RelativeLayout
