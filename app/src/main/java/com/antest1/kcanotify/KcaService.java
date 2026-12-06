@@ -456,6 +456,9 @@ public class KcaService extends BaseService {
         notificationUpdateHandler.removeCallbacksAndMessages(null);
         stopForeground(STOP_FOREGROUND_REMOVE);
 
+        // the sniffer and the receiver no longer hand data to a stopped service
+        if (KcaVpnData.handler == handler) KcaVpnData.setHandler(null);
+        if (KcaReceiver.handler == handler) KcaReceiver.setHandler(null);
         handler = null;
         nHandler = null;
 
