@@ -876,7 +876,9 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
         }
 
         if ((socks5_enable || tls_enabled) && !(addr.equals("") || port == 0)) {
-            Log.i(TAG, String.format("Proxy enabled, with address %s and port %d, Auth with %s %s", addr, port, username, password));
+            // the credentials stay out of logcat
+            Log.i(TAG, String.format("Proxy enabled, with address %s and port %d, auth %s", addr, port,
+                    username.isEmpty() && password.isEmpty() ? "off" : "on"));
             // Resolve proxy address
             try {
                 addr = InetAddress.getByName(addr).getHostAddress();
