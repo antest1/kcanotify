@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sniffer_status_title">Sniffer status</string>
+    <!-- the main screen chip and the settings entry -->
+    <string name="sniffer_chip_ok">Sniffer OK</string>
+    <string name="sniffer_chip_waiting">Sniffer waiting</string>
+    <string name="sniffer_chip_problem">Check the sniffer</string>
+    <string name="sniffer_chip_service_off">Service off</string>
+    <string name="sniffer_setting_title">Check the sniffer status</string>
+    <string name="sniffer_setting_desc">See whether the game data comes in, and what to do when it does not</string>
+
+    <!-- result: one sentence, then a short explanation -->
+    <string name="sniffer_v_passive">Passive mode. The game app sends the game data.</string>
+    <string name="sniffer_v_revoked">The sniffer was turned off because another VPN app started or the VPN connection was removed</string>
+    <string name="sniffer_v_mitm_setup">The setup of %1$s is no longer complete (certificate or addon)</string>
+    <string name="sniffer_v_mitm_stopped">The sniffer was turned off because the HTTPS capture addon stopped</string>
+    <string name="sniffer_v_mitm_stopped_desc">The device may have closed the addon. Turning off battery optimization for the addon makes this less likely.</string>
+    <string name="sniffer_v_mitm_stopped_bind_desc">The device may be keeping the HTTPS capture addon from running. Open the addon app once, set its battery use to Unrestricted, then turn the sniffer on again.</string>
+    <string name="sniffer_v_stopped_error">The sniffer stopped unexpectedly</string>
+    <string name="sniffer_v_off">The sniffer is off</string>
+    <string name="sniffer_v_off_last">Last time: %1$s (%2$s)</string>
+    <string name="sniffer_v_svc_off">%1$s service is off, so the game data cannot be processed</string>
+    <string name="sniffer_v_needs_restart">Turn the sniffer off and on again to apply the settings</string>
+    <string name="sniffer_v_needs_https">Turn on %1$s to receive the game data</string>
+    <string name="sniffer_v_prefetch_failed">Could not load the game server addresses</string>
+    <string name="sniffer_v_no_server">The game data will show here once you start the game</string>
+    <string name="sniffer_v_no_server_app">The game app\'s traffic is visible, but it has not connected to a game server yet</string>
+    <string name="sniffer_v_no_server_app_desc">If this stays after you enter the game, try again, then send the information below to the developer.</string>
+    <string name="sniffer_v_no_data">Not receiving the game data (for %1$s)</string>
+    <string name="sniffer_v_ok">Receiving the game data (last data %1$s)</string>
+    <string name="sniffer_v_waiting">Waiting for the game data</string>
+    <string name="sniffer_v_idle">No game traffic right now. The game data comes in again when you play.</string>
+    <string name="sniffer_v_idle_last">Last data: %1$s</string>
+    <string name="sniffer_v_idle_none">No data received yet</string>
+
+    <!-- how to fix -->
+    <string name="sniffer_fix_title">How to fix</string>
+    <string name="sniffer_fix_revoked">If you do not need the other VPN app, turn it off, then turn the sniffer on again.</string>
+    <string name="sniffer_fix_mitm_setup">Open %1$s and finish the steps again.</string>
+    <string name="sniffer_fix_mitm_stopped">Turn the sniffer on again. If it keeps happening, turn off battery optimization for the addon.</string>
+    <string name="sniffer_fix_stopped_error">Turn the sniffer on again. If it keeps happening, send the information below to the developer.</string>
+    <string name="sniffer_fix_svc_off">Turn the service on. If the game was running, start the game again.</string>
+    <string name="sniffer_fix_no_data">If it does not come back, send the information below to the developer.</string>
+    <string name="sniffer_fix_no_data_mitm">Many HTTPS errors: open %1$s and check the steps.</string>
+
+    <string name="sniffer_btn_start">Turn the sniffer on</string>
+    <string name="sniffer_btn_restart">Turn the sniffer on again</string>
+    <string name="sniffer_btn_service">Turn the service on</string>
+    <string name="sniffer_btn_https">Turn on HTTPS capture</string>
+    <string name="sniffer_btn_open_addon">Open the addon app</string>
+    <string name="sniffer_btn_addon_battery">Addon battery settings</string>
+    <string name="sniffer_btn_samsung_sleep">Apps that won\'t be put to sleep</string>
+    <string name="sniffer_btn_retry">Try again</string>
+    <string name="sniffer_retry_started">Loading the game server addresses again</string>
+
+    <!-- checks -->
+    <string name="sniffer_checks_title">Checks</string>
+    <string name="sniffer_check_on">Sniffer on</string>
+    <string name="sniffer_check_on_for">Sniffer on (%1$s)</string>
+    <string name="sniffer_check_vpn_permission">VPN permission allowed</string>
+    <string name="sniffer_check_service">%1$s service on</string>
+    <string name="sniffer_check_https">%1$s on</string>
+    <string name="sniffer_check_addon">Addon installed</string>
+    <string name="sniffer_check_ca">Certificate installed</string>
+    <string name="sniffer_check_ca_unknown">Certificate: checked when the sniffer starts</string>
+    <string name="sniffer_check_ca_skipped">Certificate: skipped</string>
+    <string name="sniffer_check_addon_connected">Addon connected</string>
+    <string name="sniffer_check_proxy">Addon ready</string>
+    <string name="sniffer_check_https_ready">HTTPS capture ready</string>
+    <string name="sniffer_check_servers">Game server addresses loaded (%1$d/%2$d)</string>
+    <string name="sniffer_check_game_traffic">Game traffic seen</string>
+    <string name="sniffer_check_game_data">Game data received (%1$d · last %2$s)</string>
+    <string name="sniffer_check_game_data_none">Game data received</string>
+    <string name="sniffer_check_passive">Received from the game app (%1$d · last %2$s)</string>
+
+    <!-- details -->
+    <string name="sniffer_details_show">Show details</string>
+    <string name="sniffer_details_hide">Hide details</string>
+    <string name="sniffer_flow_title">Data flow</string>
+    <string name="sniffer_flow_server">Game server found</string>
+    <string name="sniffer_flow_requests">Game requests</string>
+    <string name="sniffer_flow_responses">Game responses</string>
+    <string name="sniffer_flow_delivered">Delivered to the service</string>
+    <string name="sniffer_flow_undelivered">Not delivered</string>
+    <string name="sniffer_flow_discarded">Not processed</string>
+    <string name="sniffer_flow_addon_errors">Addon errors</string>
+    <string name="sniffer_recent_title">Recent records</string>
+    <string name="sniffer_recent_session">This session</string>
+    <string name="sniffer_recent_all">All</string>
+    <string name="sniffer_recent_empty">No records</string>
+    <string name="sniffer_menu_clear">Clear the log</string>
+    <string name="sniffer_clear_confirm">Clear the sniffer log on this device?</string>
+
+    <!-- stop causes, for "Last time" -->
+    <string name="sniffer_cause_user_toggle">turned off</string>
+    <string name="sniffer_cause_automation">turned off by automation</string>
+    <string name="sniffer_cause_passive">switched to passive mode</string>
+    <string name="sniffer_cause_revoked">another VPN app started</string>
+    <string name="sniffer_cause_mitm_stopped">the HTTPS capture addon stopped</string>
+    <string name="sniffer_cause_mitm_setup">the HTTPS capture setup was not complete</string>
+    <string name="sniffer_cause_session_lost">the app was closed while the sniffer was on</string>
+    <string name="sniffer_cause_error">stopped unexpectedly</string>
+
+    <!-- events in plain words -->
+    <string name="sniffer_ev_vpn_started">Turned the sniffer on</string>
+    <string name="sniffer_ev_vpn_stopped">Turned the sniffer off</string>
+    <string name="sniffer_ev_vpn_revoked">The sniffer was turned off by another VPN app or the system</string>
+    <string name="sniffer_ev_vpn_establish_failed">Could not turn the sniffer on</string>
+    <string name="sniffer_ev_vpn_handover_failed">Could not connect the sniffer again</string>
+    <string name="sniffer_ev_vpn_native_exit">The sniffer stopped with an internal error</string>
+    <string name="sniffer_ev_session_lost">Last time the app was closed while the sniffer was on</string>
+    <string name="sniffer_ev_session_end">Sniffer use summary</string>
+    <string name="sniffer_ev_checkpoint">Hourly summary</string>
+    <string name="sniffer_ev_kc_hosts_prefetched">Loaded the game server addresses</string>
+    <string name="sniffer_ev_kc_hosts_prefetch_failed">Could not load the game server addresses</string>
+    <string name="sniffer_ev_kc_server_seen">Found the game server</string>
+    <string name="sniffer_ev_first_api">Started receiving the game data</string>
+    <string name="sniffer_ev_no_api_after_server">Game requests are seen, but no data reaches the service</string>
+    <string name="sniffer_ev_data_resumed">The game data comes in again</string>
+    <string name="sniffer_ev_mitm_connected">Connected to the HTTPS capture addon</string>
+    <string name="sniffer_ev_mitm_running">The HTTPS capture addon is ready</string>
+    <string name="sniffer_ev_mitm_ca_missing">Stopped HTTPS capture because the certificate was removed</string>
+    <string name="sniffer_ev_mitm_bind_failed">Could not find the HTTPS capture addon</string>
+    <string name="sniffer_ev_mitm_start_failed">Could not start the HTTPS capture addon</string>
+    <string name="sniffer_ev_mitm_start_timeout">The HTTPS capture addon did not start in time</string>
+    <string name="sniffer_ev_mitm_stopped">The HTTPS capture addon stopped</string>
+    <string name="sniffer_ev_mitm_tls_error">HTTPS connection to the game server failed</string>
+    <string name="sniffer_ev_mitm_error">The HTTPS capture addon reported an error</string>
+    <string name="sniffer_ev_vpn_cmd">Sniffer command</string>
+
+    <!-- the notification of an unexpected stop -->
+    <string name="sniffer_noti_channel">Sniffer status</string>
+    <string name="sniffer_noti_title">The sniffer turned off</string>
+    <string name="sniffer_noti_tap">Tap to see how to turn it on again.</string>
+    <string name="sniffer_noti_mitm_setup">The %1$s setup is no longer complete (certificate or addon).</string>
+    <string name="sniffer_noti_mitm_stopped">The HTTPS capture addon stopped.</string>
+    <string name="sniffer_noti_stopped_error">It stopped unexpectedly.</string>
+
+    <!-- sending to the developer -->
+    <string name="sniffer_contact_title">Information for inquiries</string>
+    <string name="sniffer_contact_guide">If this does not solve it, take a screenshot of this screen or send it to the developer with the button below.</string>
+    <string name="sniffer_send">Send to the developer</string>
+    <string name="sniffer_send_privacy">It is sent only when you send it yourself, never automatically. It holds the sniffer\'s activity (app and device info, game server labels, kinds and times of game traffic), but not your game account information (token) or the game\'s contents.</string>
+    <string name="sniffer_send_email">Email the developer (recommended)</string>
+    <string name="sniffer_send_email_desc">With the summary and the log file</string>
+    <string name="sniffer_send_copy">Copy the summary</string>
+    <string name="sniffer_send_copy_desc">Paste it where you ask</string>
+    <string name="sniffer_send_share">Share with another app</string>
+    <string name="sniffer_send_share_desc">The summary and the log file</string>
+    <string name="sniffer_send_screenshot">You can also send a screenshot of this screen.</string>
+    <string name="sniffer_send_subject">Sniffer inquiry</string>
+    <string name="sniffer_send_body">Please tell us what happened:</string>
+    <string name="sniffer_send_copied">Copied. Paste it where you ask.</string>
+    <!-- summary item names; values and codes stay in English -->
+    <string name="sniffer_rep_title">Sniffer status</string>
+    <string name="sniffer_rep_verdict">Result</string>
+    <string name="sniffer_rep_mode">Mode</string>
+    <string name="sniffer_rep_game">Game</string>
+    <string name="sniffer_rep_official">official app</string>
+    <string name="sniffer_rep_other">other app</string>
+    <string name="sniffer_rep_private_dns">Private DNS</string>
+    <string name="sniffer_rep_vpn_permission">VPN permission</string>
+    <string name="sniffer_rep_https">HTTPS capture</string>
+    <string name="sniffer_rep_service">Service</string>
+    <string name="sniffer_rep_addon">Addon</string>
+    <string name="sniffer_rep_connected">connected</string>
+    <string name="sniffer_rep_running">ready</string>
+    <string name="sniffer_rep_page">page</string>
+    <string name="sniffer_rep_on_for">On for</string>
+    <string name="sniffer_rep_reloads">Reconnects</string>
+    <string name="sniffer_rep_last_delivery">Last delivery</string>
+    <string name="sniffer_rep_none">none</string>
+    <string name="sniffer_rep_server">Server</string>
+    <string name="sniffer_rep_prefetch">Preloaded</string>
+    <string name="sniffer_rep_requests">Requests</string>
+    <string name="sniffer_rep_responses">Responses</string>
+    <string name="sniffer_rep_delivered">Delivered</string>
+    <string name="sniffer_rep_undelivered">undelivered</string>
+    <string name="sniffer_rep_recent">Recent</string>
+    <string name="sniffer_rep_last_stop">Last stop</string>
+</resources>

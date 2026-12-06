@@ -29,6 +29,12 @@ import android.os.Process;
 import android.util.Pair;
 
 import com.antest1.kcanotify.remote_capture.MitmReceiver;
+import com.antest1.kcanotify.sniffer.KcaHostPrefetch;
+import com.antest1.kcanotify.sniffer.KcaSnifferLog;
+import com.antest1.kcanotify.sniffer.MitmStartWatch;
+import com.antest1.kcanotify.sniffer.SnifferNotifier;
+import com.antest1.kcanotify.sniffer.SnifferSnapshot;
+import com.antest1.kcanotify.sniffer.SnifferText;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -106,6 +112,39 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
 
     public static final String EXTRA_COMMAND = "Command";
     private static final String EXTRA_REASON = "Reason";
+    private static final String EXTRA_STOP_CAUSE = "StopCause";
+
+    // stop causes for the diagnostics log
+    public static final String CAUSE_MITM_EOF = "mitm_eof";
+    public static final String CAUSE_MITM_BAD_HEADER = "mitm_bad_header";
+    public static final String CAUSE_MITM_CA_MISSING = "mitm_ca_missing";
+    public static final String CAUSE_MITM_DISCONNECTED = "mitm_disconnected";
+    public static final String CAUSE_MITM_BIND_FAILED = "mitm_bind_failed";
+    public static final String CAUSE_VPN_REVOKED = KcaSnifferLog.CAUSE_VPN_REVOKED;
+    private static final String CAUSE_NATIVE_EXIT = "vpn_native_exit";
+
+    private final KcaSnifferLog snifferLog = KcaSnifferLog.get();
+    // the session this service started
+    private volatile long snifferSessionId = 0;
+    private final MitmStartWatch mitmStartWatch = new MitmStartWatch(snifferLog,
+            (task, delay) -> KcaSnifferLog.watchExecutor().schedule(task, delay, java.util.concurrent.TimeUnit.MILLISECONDS));
+    // why the last establish() gave no tunnel, for the log
+    private String lastEstablishError = null;
+    // the cause of the stop asked last, for a stop command that is lost with the service
+    private volatile String askedStopCause = null;
+    private volatile int lastStartId = -1;
+    // the death of the tunnel was told: the end of its session is not told again, and the
+    // toggle is left to the user, who may be turning the sniffer on again
+    private volatile boolean deathTold = false;
+    // onRevoke comes within this time after a revoke closed the tunnel
+    private static final long REVOKE_WAIT_MS = 2000;
+
+    // thrown after the cause is already in the log
+    private static final class SnifferStartException extends IllegalStateException {
+        SnifferStartException(String message) {
+            super(message);
+        }
+    }
 
     private static volatile PowerManager.WakeLock wlInstance = null;
     public static boolean is_on = false;
@@ -192,6 +231,19 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
             Command cmd = (Command) intent.getSerializableExtra(EXTRA_COMMAND);
             String reason = intent.getStringExtra(EXTRA_REASON);
             Log.e(TAG, cmd.toString() + " " + reason);
+            // sent before the sniffer was turned off: not to start it again, and when it came
+            // after the stop it kept the service from stopping
+            if (cmd == Command.reload && !prefs.getBoolean("enabled", false)) {
+                if (vpn == null) stopSelf(lastStartId);
+                return;
+            }
+            // reloads come with every screen on and off: counted only
+            if (cmd == Command.reload) {
+                snifferLog.count(KcaSnifferLog.Counter.RELOADS);
+            } else {
+                snifferLog.event(KcaSnifferLog.Level.INFO, "vpn_cmd", cmd + " reason="
+                        + (reason == null ? "sticky" : reason.replace(' ', '_')));
+            }
 
             if (prefs.getBoolean("screen_on", true)) {
                 Log.i(TAG, "Started listening for interactive state changes");
@@ -229,6 +281,9 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
                         break;
 
                     case stop:
+                        // a stop asked while a start was still running: the session is open now
+                        String cause = intent.getStringExtra(EXTRA_STOP_CAUSE);
+                        if (cause != null) snifferLog.noteStopCause(cause);
                         stop();
                         is_on = false;
                         break;
@@ -240,6 +295,14 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
 
             } catch (Throwable ex) {
                 Log.e(TAG, ex.toString() + "\n" + Log.getStackTraceString(ex));
+                // the failure itself is already an ERROR when its cause was logged
+                snifferLog.event(ex instanceof SnifferStartException ? KcaSnifferLog.Level.INFO : KcaSnifferLog.Level.ERROR,
+                        "vpn_cmd_failed", cmd + " error=" + ex.getClass().getSimpleName());
+                // a reload can fail before it touches a running tunnel
+                if (cmd == Command.reload && tunnelThread == null) {
+                    snifferLog.setTunnelDead("vpn_cmd_failed");
+                    onTunnelDead();
+                }
 
                 if (cmd == Command.start || cmd == Command.reload) {
                     if (VpnService.prepare(KcaVpnService.this) == null) {
@@ -256,11 +319,27 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
         }
 
         private void start() {
+            if (vpn != null && tunnelThread == null) {
+                // the tunnel stopped by itself (native exit, failed reload): set it up again
+                Log.w(TAG, "Restarting a stopped tunnel");
+                // turned on again: a new stop is told even soon after the last one; a reload
+                // keeps the limit, so a flapping network does not notify over and over
+                snifferLog.setLastNotifyTime(0);
+                stopNative(vpn);
+                // stopNative clears the sessions only with a running thread
+                jni_clear(jni_context);
+                stopVPN(vpn);
+                vpn = null;
+            }
             if (vpn == null) {
                 last_builder = getBuilder();
                 vpn = startVPN(last_builder);
-                if (vpn == null)
-                    throw new IllegalStateException("Failed");
+                if (vpn == null) {
+                    snifferLog.event(KcaSnifferLog.Level.ERROR, "vpn_establish_failed", "error=" + lastEstablishError);
+                    snifferLog.setTunnelDead("vpn_establish_failed");
+                    onTunnelDead();
+                    throw new SnifferStartException("Failed");
+                }
 
                 startNative(vpn);
             } else {
@@ -303,6 +382,7 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
 
                     if (prev != null && vpn == null) {
                         Log.w(TAG, "Handover failed");
+                        snifferLog.event(KcaSnifferLog.Level.WARN, "vpn_handover_retry", "error=" + lastEstablishError);
                         stopNative(prev);
                         stopVPN(prev);
                         prev = null;
@@ -311,8 +391,12 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
                         } catch (InterruptedException ignored) {
                         }
                         vpn = startVPN(last_builder);
-                        if (vpn == null)
-                            throw new IllegalStateException("Handover failed");
+                        if (vpn == null) {
+                            snifferLog.event(KcaSnifferLog.Level.ERROR, "vpn_handover_failed", "error=" + lastEstablishError);
+                            snifferLog.setTunnelDead("vpn_handover_failed");
+                            onTunnelDead();
+                            throw new SnifferStartException("Handover failed");
+                        }
                     }
 
                     if (prev != null) {
@@ -321,19 +405,24 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
                     }
                 }
             }
-            if (vpn == null)
-                throw new IllegalStateException();
+            if (vpn == null) {
+                snifferLog.event(KcaSnifferLog.Level.ERROR, "vpn_establish_failed", "error=" + lastEstablishError);
+                snifferLog.setTunnelDead("vpn_establish_failed");
+                throw new SnifferStartException("Failed");
+            }
 
             startNative(vpn);
         }
 
         private void stop() {
+            mitmStartWatch.cancel();
             if (vpn != null) {
                 stopNative(vpn);
                 stopVPN(vpn);
                 vpn = null;
                 unprepare();
             }
+            endSnifferSession();
         }
     }
 
@@ -373,9 +462,11 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
         boolean enabled = prefs.getBoolean("enabled", false);
 
+        lastStartId = startId;
         if (intent != null && intent.hasExtra(EXTRA_REASON)) {
             String reason = intent.getStringExtra(EXTRA_REASON);
-            if (reason.equals(VPN_STOP_REASON)) stopSelf();
+            // unless a start was asked after this stop: its command would be lost with the service
+            if (reason.equals(VPN_STOP_REASON)) stopSelf(startId);
         }
 
         if (intent == null) {
@@ -392,6 +483,7 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
             cmd = (Command) intent.getSerializableExtra(EXTRA_COMMAND);
         }
         Log.e("KCA", cmd.toString());
+        askedStopCause = cmd == Command.stop ? intent.getStringExtra(EXTRA_STOP_CAUSE) : null;
         String reason = intent.getStringExtra(EXTRA_REASON);
         Log.i(TAG, "Start intent=" + intent + " command=" + cmd + " reason=" + reason +
                 " vpn=" + (vpn != null) + " user=" + (Process.myUid() / 100000));
@@ -425,6 +517,12 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
             } catch (Throwable ex) {
                 Log.e(TAG, ex.toString() + "\n" + Log.getStackTraceString(ex));
             }
+            // the stop command may not run once the looper quits: the toggle follows the service
+            mitmStartWatch.cancel();
+            String cause = askedStopCause;
+            if (cause != null) snifferLog.noteStopCause(cause);
+            endSnifferSession();
+            is_on = false;
 
             Log.i(TAG, "Destroy context=" + jni_context);
             synchronized (jni_lock) {
@@ -442,9 +540,22 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
     @Override
     public void onRevoke() {
         Log.i(TAG, "Revoke");
+        // another VPN app started, or the user turned the VPN off in the system settings
+        snifferLog.noteStopCause(CAUSE_VPN_REVOKED);
+        snifferLog.event(KcaSnifferLog.Level.WARN, CAUSE_VPN_REVOKED, "");
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
         prefs.edit().putBoolean("enabled", false).apply();
+        is_on = false;
         super.onRevoke();
+    }
+
+    // an unexpected stop turns the toggle off and is told; a stop by the user already did,
+    // and so did the death of the tunnel that a later stop only clears up
+    private void endSnifferSession() {
+        if (!snifferLog.endSession(snifferSessionId) || deathTold) return;
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        prefs.edit().putBoolean("enabled", false).apply();
+        SnifferNotifier.onUnexpectedStop(this);
     }
 
     private Builder getBuilder() {
@@ -493,12 +604,15 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
 
         // DNS address
         //if (filter)
+        List<InetAddress> tunnelDns = new ArrayList<>();
         for (InetAddress dns : getDns(KcaVpnService.this)) {
             if (ip6 || dns instanceof Inet4Address) {
                 Log.i(TAG, "dns=" + dns);
                 builder.addDnsServer(dns);
+                tunnelDns.add(dns);
             }
         }
+        KcaVpnData.setDnsServers(tunnelDns);
 
         // Subnet routing
         List<IPUtil.CIDR> listExclude = new ArrayList<>();
@@ -699,10 +813,15 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
 
     private ParcelFileDescriptor startVPN(Builder builder) throws SecurityException {
         try {
-            return builder.establish();
+            ParcelFileDescriptor pfd = builder.establish();
+            // null when the app is not prepared, or another VPN took over
+            lastEstablishError = pfd == null ? "null" : null;
+            return pfd;
         } catch (SecurityException ex) {
+            lastEstablishError = ex.getClass().getSimpleName();
             throw ex;
         } catch (Throwable ex) {
+            lastEstablishError = ex.getClass().getSimpleName();
             Log.e(TAG, ex.toString() + "\n" + Log.getStackTraceString(ex));
             return null;
         }
@@ -713,10 +832,15 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
         mitmPassword = KcaUtils.genRandomString(8);
         mMitmReceiver = new MitmReceiver(this, mitmUsername + ":" + mitmPassword);
         try {
-            if (!mMitmReceiver.start()) stopSelf();
+            if (mMitmReceiver.start()) {
+                // without the proxy the game cannot connect: stop instead of keeping it blocked
+                mitmStartWatch.start(() -> stop(VPN_STOP_REASON, MitmStartWatch.CAUSE_MITM_START_TIMEOUT, this));
+            } else {
+                stop(VPN_STOP_REASON, CAUSE_MITM_BIND_FAILED, this);
+            }
         } catch (IOException e) {
             e.printStackTrace();
-            stopSelf();
+            stop(VPN_STOP_REASON, CAUSE_MITM_BIND_FAILED, this);
         }
     }
 
@@ -728,6 +852,19 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
         SharedPreferences prefs = getSharedPreferences("pref", Context.MODE_PRIVATE);
         boolean socks5_enable = prefs.getBoolean("socks5_enable", false);
         boolean tls_enabled = prefs.getBoolean(PREF_USE_TLS_DECRYPTION, false);
+        // a new session, or the same one in the mode of the current setting
+        long sessionId = snifferLog.startSession(tls_enabled ? KcaSnifferLog.MODE_MITM : KcaSnifferLog.MODE_VPN);
+        boolean newSession = sessionId != snifferSessionId;
+        snifferSessionId = sessionId;
+        // the sniffer is on again: a new stop is told even soon after the last one
+        if (newSession) {
+            SnifferNotifier.cancel(this);
+            snifferLog.setLastNotifyTime(0);
+            deathTold = false;
+        }
+        // game server addresses for the addon, in case the game's DNS queries skip the tunnel;
+        // in the background, and on a reload only when the last one is old
+        if (tls_enabled) KcaHostPrefetch.start(this, newSession);
         if (tls_enabled) startMitmReceiver();
 
         int port = 0;
@@ -748,7 +885,9 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
         }
 
         if ((socks5_enable || tls_enabled) && !(addr.equals("") || port == 0)) {
-            Log.i(TAG, String.format("Proxy enabled, with address %s and port %d, Auth with %s %s", addr, port, username, password));
+            // the credentials stay out of logcat
+            Log.i(TAG, String.format("Proxy enabled, with address %s and port %d, auth %s", addr, port,
+                    username.isEmpty() && password.isEmpty() ? "off" : "on"));
             // Resolve proxy address
             try {
                 addr = InetAddress.getByName(addr).getHostAddress();
@@ -774,6 +913,11 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
             });
             //tunnelThread.setPriority(Thread.MAX_PRIORITY);
             tunnelThread.start();
+            // the tunnel runs again in the same session: the stop notification is out of date
+            if (snifferLog.setTunnelAlive()) {
+                SnifferNotifier.cancel(this);
+                deathTold = false;
+            }
 
             Log.i(TAG, "Started tunnel thread");
         }
@@ -832,9 +976,36 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
         Log.w(TAG, "Native exit reason=" + reason);
         if (reason != null) {
             Log.e(TAG, reason);
-
+            snifferLog.setTunnelDead(CAUSE_NATIVE_EXIT);
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
             prefs.edit().putBoolean("enabled", false).apply();
+
+            // a revoke closes the tunnel before onRevoke comes: wait for it before this is told
+            // as a failure. Asking the system whether the VPN is still ours would take it back
+            // from the app that got it
+            long session = snifferSessionId;
+            new Handler(Looper.getMainLooper()).postDelayed(() -> onNativeExit(reason, session), REVOKE_WAIT_MS);
+        }
+    }
+
+    private void onNativeExit(String reason, long session) {
+        SnifferSnapshot s = snifferLog.snapshot();
+        boolean open = snifferLog.isSessionOpen(session);
+        // after a revoke or a stop the loop exits as a result: not a failure of its own
+        boolean failure = open ? !snifferLog.hasPendingStopCause() : CAUSE_NATIVE_EXIT.equals(s.lastStopCause);
+        snifferLog.eventWithText(failure ? KcaSnifferLog.Level.ERROR : KcaSnifferLog.Level.WARN,
+                "vpn_native_exit", "nums=" + SnifferText.numbersOnly(reason), reason);
+        // not when a reload has the tunnel running again
+        if (open && s.tunnelDead) onTunnelDead();
+    }
+
+    // the tunnel died in the background while the session stays open: told like a stop,
+    // except after a revoke or a stop on purpose, whose session end tells or skips it;
+    // without an open session (a start that failed) an older stop is not told again
+    private void onTunnelDead() {
+        if (snifferLog.isSessionOpen() && !snifferLog.hasPendingStopCause()) {
+            deathTold = true;
+            SnifferNotifier.onUnexpectedStop(this);
         }
     }
 
@@ -941,17 +1112,26 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
     }
 
     public static void stop(String reason, Context context) {
+        stop(reason, null, context);
+    }
+
+    /** Stops the sniffer; the cause goes to the diagnostics log (user_toggle, mitm_eof, ...). */
+    public static void stop(String reason, String cause, Context context) {
         Intent intent = new Intent(context, KcaVpnService.class);
         intent.putExtra(EXTRA_COMMAND, Command.stop);
         intent.putExtra(EXTRA_REASON, reason);
+        if (cause != null) intent.putExtra(EXTRA_STOP_CAUSE, cause);
         if (context instanceof KcaVpnService) {
             // called from inside the running service (e.g. MitmReceiver): startService() throws
             // while the app is in background, so handle the command as onStartCommand would
             KcaVpnService service = (KcaVpnService) context;
-            if (VPN_STOP_REASON.equals(reason)) service.stopSelf();
+            if (cause != null) KcaSnifferLog.get().noteStopCause(cause);
+            if (VPN_STOP_REASON.equals(reason)) service.stopSelf(service.lastStartId);
             service.commandHandler.queue(intent);
         } else {
             context.startService(intent);
+            // noted once the command is on its way: a refused stop leaves no cause behind
+            if (cause != null) KcaSnifferLog.get().noteStopCause(cause);
         }
     }
 

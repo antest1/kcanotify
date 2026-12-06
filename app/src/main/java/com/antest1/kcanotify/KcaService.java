@@ -27,6 +27,7 @@ import android.os.PowerManager;
 import android.os.StrictMode;
 import android.os.SystemClock;
 import android.os.Vibrator;
+import android.service.notification.StatusBarNotification;
 
 import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
@@ -38,6 +39,8 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import android.util.Log;
 import android.widget.Toast;
 
+import com.antest1.kcanotify.sniffer.KcaSnifferLog;
+import com.antest1.kcanotify.sniffer.SnifferNotifier;
 import com.google.firebase.crashlytics.FirebaseCrashlytics;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -453,6 +456,9 @@ public class KcaService extends BaseService {
         notificationUpdateHandler.removeCallbacksAndMessages(null);
         stopForeground(STOP_FOREGROUND_REMOVE);
 
+        // the sniffer and the receiver no longer hand data to a stopped service
+        if (KcaVpnData.handler == handler) KcaVpnData.setHandler(null);
+        if (KcaReceiver.handler == handler) KcaReceiver.setHandler(null);
         handler = null;
         nHandler = null;
 
@@ -475,7 +481,14 @@ public class KcaService extends BaseService {
         if (foregroundCheck != null) foregroundCheck.exit();
         foregroundCheck = null;
         if (notifiManager != null) {
-            notifiManager.cancelAll();
+            // all but the sniffer's notice, which is about the VPN service and outlives this one
+            try {
+                for (StatusBarNotification n : notifiManager.getActiveNotifications()) {
+                    if (n.getId() != SnifferNotifier.NOTIFICATION_ID) notifiManager.cancel(n.getTag(), n.getId());
+                }
+            } catch (RuntimeException e) {
+                notifiManager.cancelAll();
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 notifiManager.deleteNotificationChannel(getServiceChannelId());
             }
@@ -746,7 +759,12 @@ public class KcaService extends BaseService {
         @Override
         public void handleMessage(@NonNull Message msg) {
             KcaService service = mService.get();
-            if (service == null) return;
+            if (service == null) {
+                if (msg.getData().getBoolean("sniffer")) {
+                    KcaSnifferLog.get().count(KcaSnifferLog.Counter.DROPPED_SVC_GONE);
+                }
+                return;
+            }
 
             // an ANR happens while a packet is handled: keep its API in the report, and log slow ones
             String api = getApiPath(msg.getData().getString("url"));
@@ -778,9 +796,16 @@ public class KcaService extends BaseService {
 
     public void handleServiceMessage(Message msg) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
-        if (!prefs.getBoolean(PREF_SVC_ENABLED, false)) return;
+        boolean fromSniffer = msg.getData().getBoolean("sniffer");
+        if (!prefs.getBoolean(PREF_SVC_ENABLED, false)) {
+            if (fromSniffer) KcaSnifferLog.get().count(KcaSnifferLog.Counter.DROPPED_SVC_OFF);
+            return;
+        }
         String url = msg.getData().getString("url");
         if (url == null || url.isEmpty()) return;
+        if (fromSniffer && !url.equals(KCA_API_VPN_DATA_ERROR)) {
+            KcaSnifferLog.get().dispatched();
+        }
 
         byte[] raw = msg.getData().getByteArray("data");
         if (raw == null) return;

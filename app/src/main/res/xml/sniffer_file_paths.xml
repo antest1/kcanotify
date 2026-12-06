@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the sniffer logs a user sends to the developer -->
+<paths>
+    <external-files-path name="reports" path="sniffer_reports/" />
+    <cache-path name="cache_reports" path="sniffer_reports/" />
+</paths>

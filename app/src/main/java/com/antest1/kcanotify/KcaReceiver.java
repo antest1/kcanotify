@@ -9,6 +9,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.widget.Toast;
 
+import com.antest1.kcanotify.sniffer.KcaSnifferLog;
+
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -43,6 +45,7 @@ public class KcaReceiver extends BroadcastReceiver {
         String action = intent.getAction();
         if (action == null || handler == null) return;
         if (action.equals(GOTO_BROADCAST_ACTION)) {
+            KcaSnifferLog.get().passiveReceived();
             Bundle bundle = intent.getExtras();
             if (bundle != null) {
                 String url = bundle.getString("url", "");
@@ -60,6 +63,7 @@ public class KcaReceiver extends BroadcastReceiver {
             if (uri != null) {
                 Cursor cursor = context.getContentResolver().query(uri, null, null, null, null, null);
                 if(cursor != null) {
+                    KcaSnifferLog.get().passiveReceived();
                     if (cursor.moveToFirst()) {
                         String url = cursor.getString(cursor.getColumnIndexOrThrow("URL"));
                         byte[] request = cursor.getString(cursor.getColumnIndexOrThrow("REQUEST")).getBytes();
@@ -69,6 +73,7 @@ public class KcaReceiver extends BroadcastReceiver {
                     }
                     cursor.close();
                 } else {
+                    KcaSnifferLog.get().count(KcaSnifferLog.Counter.PASSIVE_CURSOR_NULL);
                     Toast.makeText(context, "cursor is null", Toast.LENGTH_LONG).show();
                 }
             }

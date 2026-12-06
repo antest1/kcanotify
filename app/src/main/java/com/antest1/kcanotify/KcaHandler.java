@@ -18,6 +18,7 @@ import android.os.Handler;
 import android.os.Message;
 import android.util.Log;
 
+import com.antest1.kcanotify.sniffer.KcaSnifferLog;
 import com.google.common.net.HttpHeaders;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -39,6 +40,8 @@ public class KcaHandler implements Runnable {
     byte[] responseBytes;
     boolean useDevTools;
     boolean gzipped;
+    // from the sniffer: its counters follow the packet to the service
+    boolean sniffer;
 
     public KcaHandler(Handler h, String u, byte[] b1, byte[] b2, boolean ud) {
         this(h, u, b1, b2, ud, false);
@@ -51,6 +54,11 @@ public class KcaHandler implements Runnable {
         responseBytes = b2;
         useDevTools = ud;
         gzipped = gz;
+    }
+
+    public KcaHandler fromSniffer() {
+        sniffer = true;
+        return this;
     }
 
     // where the JSON of a response starts: game API responses begin with "svdata="
@@ -70,7 +78,10 @@ public class KcaHandler implements Runnable {
     }
 
     public void run() {
-        if (handler == null) return;
+        if (handler == null) {
+            if (sniffer) KcaSnifferLog.get().count(KcaSnifferLog.Counter.DROPPED_NO_HANDLER);
+            return;
+        }
         Message msg = handler.obtainMessage();
         if (gzipped && responseBytes != null) {
             try {
@@ -96,9 +107,11 @@ public class KcaHandler implements Runnable {
         bundle.putString("request", reqData);
         bundle.putByteArray("data", responseBytes);
         bundle.putBoolean("dev_flag", useDevTools);
+        if (sniffer) bundle.putBoolean("sniffer", true);
         msg.setData(bundle);
 
         handler.sendMessage(msg);
-        Log.e("KCA", "Data Processed: " + url);
+        if (sniffer) KcaSnifferLog.get().count(KcaSnifferLog.Counter.SENT_TO_HANDLER);
+        Log.d("KCA", "Data Processed: " + url);
     }
 }
