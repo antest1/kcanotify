@@ -132,6 +132,7 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
     private String lastEstablishError = null;
     // the cause of the stop asked last, for a stop command that is lost with the service
     private volatile String askedStopCause = null;
+    private volatile int lastStartId = -1;
     // the death of the tunnel was told: the end of its session is not told again, and the
     // toggle is left to the user, who may be turning the sniffer on again
     private volatile boolean deathTold = false;
@@ -230,6 +231,12 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
             Command cmd = (Command) intent.getSerializableExtra(EXTRA_COMMAND);
             String reason = intent.getStringExtra(EXTRA_REASON);
             Log.e(TAG, cmd.toString() + " " + reason);
+            // sent before the sniffer was turned off: not to start it again, and when it came
+            // after the stop it kept the service from stopping
+            if (cmd == Command.reload && !prefs.getBoolean("enabled", false)) {
+                if (vpn == null) stopSelf(lastStartId);
+                return;
+            }
             // reloads come with every screen on and off: counted only
             if (cmd == Command.reload) {
                 snifferLog.count(KcaSnifferLog.Counter.RELOADS);
@@ -455,9 +462,11 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
         boolean enabled = prefs.getBoolean("enabled", false);
 
+        lastStartId = startId;
         if (intent != null && intent.hasExtra(EXTRA_REASON)) {
             String reason = intent.getStringExtra(EXTRA_REASON);
-            if (reason.equals(VPN_STOP_REASON)) stopSelf();
+            // unless a start was asked after this stop: its command would be lost with the service
+            if (reason.equals(VPN_STOP_REASON)) stopSelf(startId);
         }
 
         if (intent == null) {
@@ -1117,7 +1126,7 @@ public class KcaVpnService extends VpnService implements SharedPreferences.OnSha
             // while the app is in background, so handle the command as onStartCommand would
             KcaVpnService service = (KcaVpnService) context;
             if (cause != null) KcaSnifferLog.get().noteStopCause(cause);
-            if (VPN_STOP_REASON.equals(reason)) service.stopSelf();
+            if (VPN_STOP_REASON.equals(reason)) service.stopSelf(service.lastStartId);
             service.commandHandler.queue(intent);
         } else {
             context.startService(intent);
