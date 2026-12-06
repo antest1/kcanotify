@@ -109,7 +109,10 @@ public class MitmReceiver implements Runnable, MitmListener {
         mConfig = new MitmAPI.MitmConfig();
         mConfig.proxyPort = TLS_DECRYPTION_PROXY_PORT;
         mConfig.proxyAuth = proxyAuth;
-        mConfig.additionalOptions = "";
+        // only the game servers are decrypted: another host that gets here (e.g. one sharing an
+        // address prefix with a game server) passes through untouched, without a TLS error.
+        // Matched on the SNI or the Host header, as "host:port"; the addon splits the options on spaces
+        mConfig.additionalOptions = "--allow-hosts \\.kancolle-server\\.com:";
         mConfig.dumpMasterSecrets = false;
         mConfig.shortPayload = false;
 
