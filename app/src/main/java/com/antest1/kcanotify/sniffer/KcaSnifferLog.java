@@ -100,6 +100,8 @@ public final class KcaSnifferLog {
         HOST_HEADER_DETECTED("host_header_detected"),
         REQ_TOTAL("req_total"),
         REQ_API("req_api"),
+        /** Requests dropped after waiting too long for their response. */
+        REQ_EXPIRED("req_expired"),
         RES_TOTAL("res_total"),
         RES_EMPTY("res_empty"),
         RES_UNMATCHED("res_unmatched"),
