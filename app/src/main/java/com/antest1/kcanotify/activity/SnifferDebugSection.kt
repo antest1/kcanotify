@@ -45,6 +45,8 @@ class SnifferDebugState(
     val filterCrash: String,
     val scenarios: List<Pair<String, List<Pair<String, Boolean>>>>,
     val message: String?,
+    /** The result of the last packet parse check, or null before the first. */
+    val packetCheck: String?,
 )
 
 class SnifferDebugActions(
@@ -52,6 +54,7 @@ class SnifferDebugActions(
     val setSkipPrefetch: (Boolean) -> Unit,
     val testEvent: () -> Unit,
     val testNonFatal: () -> Unit,
+    val testPacket: () -> Unit,
 )
 
 /** Actions, and the codes they should leave in the log after the app started. */
@@ -79,6 +82,10 @@ fun SnifferDebugSection(state: SnifferDebugState, actions: SnifferDebugActions) 
         }
         state.message?.let { Mono(it) }
         Mono("in:    ${state.filterInput}\nlog:   ${state.filterLog}\ncrash: ${state.filterCrash}")
+
+        DebugTitle("Packet parse")
+        KcaTonalButton(text = "Parse a sample API call", onClick = actions.testPacket)
+        state.packetCheck?.let { Mono(it) }
 
         DebugTitle("Address prefetch")
         Row(verticalAlignment = Alignment.CenterVertically) {
