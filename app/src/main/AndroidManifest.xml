@@ -308,6 +308,16 @@
             android:name="com.antest1.kcanotify.activity.SnifferStatusActivity"
             android:configChanges="locale|layoutDirection|orientation|screenSize" />
 
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.sniffer.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/sniffer_file_paths" />
+        </provider>
+
         <uses-library android:name="org.apache.http.legacy" android:required="false"/>
     </application>
 
