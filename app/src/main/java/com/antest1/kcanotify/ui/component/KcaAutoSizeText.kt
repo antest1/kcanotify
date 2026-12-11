@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.text.TextMeasurer
@@ -47,7 +46,6 @@ fun KcaAutoSizeText(
     contentAlignment: Alignment = Alignment.Center,
 ) {
     val style = LocalTextStyle.current
-    val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
 
     var sizePx by remember { mutableStateOf(IntSize.Zero) }
@@ -99,8 +97,8 @@ private fun fitTextSize(
     minTextSize: TextUnit,
     stepSize: TextUnit,
 ): TextUnit {
-    if (widthPx <= 0 || text.isEmpty()) return maxTextSize
-    val boundedHeight = heightPx != Constraints.Infinity
+    if (widthPx <= 0 || text.isEmpty() || stepSize.value <= 0f) return maxTextSize
+    val boundedHeight = heightPx > 0 && heightPx != Constraints.Infinity
 
     var size = maxTextSize
     while (size.value >= minTextSize.value) {
@@ -110,7 +108,7 @@ private fun fitTextSize(
             overflow = TextOverflow.Clip,
             softWrap = false,
             maxLines = 1,
-            constraints = Constraints(maxWidth = widthPx),
+            constraints = Constraints(),
         )
         val fitsWidth = layout.size.width <= widthPx
         val fitsHeight = !boundedHeight || layout.size.height <= heightPx

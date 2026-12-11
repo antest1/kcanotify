@@ -261,7 +261,7 @@ fun DropLogScreen(
                         )
                     },
                     onWorldSelected = { position ->
-                        if (position in worldItems.indices) {
+                        if (position in worldItems.indices && position != worldIndex) {
                             worldIndex = position
                             mapEnabled = viewModel.selectWorld(position)
                             mapItems = if (mapEnabled) viewModel.mapList.toList() else emptyList()
@@ -272,7 +272,7 @@ fun DropLogScreen(
                         }
                     },
                     onMapSelected = { position ->
-                        if (position in mapItems.indices) {
+                        if (position in mapItems.indices && position != mapIndex) {
                             mapIndex = position
                             nodeEnabled = viewModel.selectMap(position)
                             nodeItems = if (nodeEnabled) viewModel.nodeList.toList() else emptyList()
@@ -280,14 +280,16 @@ fun DropLogScreen(
                         }
                     },
                     onNodeSelected = { position ->
-                        if (position in nodeItems.indices) {
+                        if (position in nodeItems.indices && position != nodeIndex) {
                             nodeIndex = position
                             viewModel.selectNode(position)
                         }
                     },
                     onMaprankSelected = { position ->
-                        maprankIndex = position
-                        viewModel.setMapRank(position)
+                        if (position != maprankIndex) {
+                            maprankIndex = position
+                            viewModel.setMapRank(position)
+                        }
                     },
                     onSearch = { performSearch() },
                 )

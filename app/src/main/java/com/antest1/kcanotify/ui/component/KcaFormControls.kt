@@ -10,19 +10,10 @@ import android.widget.ArrayAdapter
 import android.widget.CheckBox
 import android.widget.EditText
 import androidx.appcompat.widget.AppCompatSpinner
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.antest1.kcanotify.R
 
@@ -38,9 +29,9 @@ import com.antest1.kcanotify.R
 /**
  * `Spinner` with a given closed/dropdown item layout.
  *
- * The item list is expected to be stable for the lifetime of the screen; if its size changes the
- * adapter is rebuilt in [AndroidView.update]. An empty list plus `enabled = false` reproduces the
- * XML screens that clear a spinner's adapter and disable it.
+ * When [items] changes (size or contents) the adapter is rebuilt in [AndroidView.update]. An empty
+ * list plus `enabled = false` reproduces the XML screens that clear a spinner's adapter and disable
+ * it.
  */
 @Composable
 fun KcaSpinner(
@@ -53,57 +44,43 @@ fun KcaSpinner(
     dropdownLayout: Int = R.layout.spinner_dropdown_item,
 ) {
     val currentOnSelected by rememberUpdatedState(onSelected)
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        AndroidView(
-            modifier = Modifier.fillMaxWidth(),
-            factory = { context ->
-                AppCompatSpinner(context).apply {
-                    adapter = spinnerAdapter(context, items, itemLayout, dropdownLayout)
-                    isEnabled = enabled
-                    onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                        override fun onItemSelected(
-                            parent: AdapterView<*>?,
-                            view: View?,
-                            position: Int,
-                            id: Long,
-                        ) {
-                            currentOnSelected(position)
-                        }
-
-                        override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+    AndroidView(
+        modifier = modifier,
+        factory = { context ->
+            AppCompatSpinner(context).apply {
+                adapter = spinnerAdapter(context, items, itemLayout, dropdownLayout)
+                tag = items
+                isEnabled = enabled
+                onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                    override fun onItemSelected(
+                        parent: AdapterView<*>?,
+                        view: View?,
+                        position: Int,
+                        id: Long,
+                    ) {
+                        currentOnSelected(position)
                     }
+
+                    override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+                }
+                if (selectedIndex in items.indices) {
                     setSelection(selectedIndex, false)
                 }
-            },
-            update = { spinner ->
-                if (spinner.adapter?.count != items.size) {
-                    spinner.adapter = spinnerAdapter(spinner.context, items, itemLayout, dropdownLayout)
-                }
-                if (spinner.isEnabled != enabled) {
-                    spinner.isEnabled = enabled
-                }
-                if (spinner.selectedItemPosition != selectedIndex) {
-                    spinner.setSelection(selectedIndex, false)
-                }
-            },
-        )
-        // The platform spinner background does not draw its arrow when hosted in Compose;
-        // draw the same small filled triangle the XML spinners show.
-        Canvas(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 8.dp)
-                .size(width = 9.dp, height = 6.dp),
-        ) {
-            val path = Path().apply {
-                moveTo(0f, 0f)
-                lineTo(size.width, 0f)
-                lineTo(size.width / 2f, size.height)
-                close()
             }
-            drawPath(path, Color(0xFF49454F))
-        }
-    }
+        },
+        update = { spinner ->
+            if (spinner.tag != items) {
+                spinner.adapter = spinnerAdapter(spinner.context, items, itemLayout, dropdownLayout)
+                spinner.tag = items
+            }
+            if (spinner.isEnabled != enabled) {
+                spinner.isEnabled = enabled
+            }
+            if (selectedIndex in items.indices && spinner.selectedItemPosition != selectedIndex) {
+                spinner.setSelection(selectedIndex, false)
+            }
+        },
+    )
 }
 
 private fun spinnerAdapter(

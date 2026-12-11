@@ -153,7 +153,11 @@ public class DropLogViewModel extends AndroidViewModel {
             mapEnabled = false;
         } else {
             currentWorld = Integer.parseInt(value);
+            currentMap = 0;
+            currentNode = 0;
             conditionData.addProperty("world", currentWorld);
+            conditionData.remove("map");
+            conditionData.remove("node");
             mapList = dropLogger.getMapList(currentWorld);
             mapEnabled = true;
         }
@@ -176,7 +180,9 @@ public class DropLogViewModel extends AndroidViewModel {
             nodeEnabled = false;
         } else {
             currentMap = Integer.parseInt(value);
+            currentNode = 0;
             conditionData.addProperty("map", currentMap);
+            conditionData.remove("node");
             nodeList = dropLogger.getNodeList(currentWorld, currentMap);
             nodeEnabled = true;
         }

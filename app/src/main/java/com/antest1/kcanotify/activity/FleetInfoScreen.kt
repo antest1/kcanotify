@@ -62,6 +62,7 @@ import com.antest1.kcanotify.ui.theme.asTextSize
 import com.antest1.kcanotify.viewmodel.FleetInfoViewModel
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.UnsupportedEncodingException
@@ -83,10 +84,12 @@ fun FleetInfoScreen(
     var contentVisible by remember { mutableStateOf(true) }
     var exportVisible by remember { mutableStateOf(false) }
     var exportText by remember { mutableStateOf("") }
+    var loadJob by remember { mutableStateOf<Job?>(null) }
 
     fun loadFleet(portrait: Boolean) {
+        loadJob?.cancel()
         loading = true
-        scope.launch {
+        loadJob = scope.launch {
             val result = withContext(Dispatchers.IO) { viewModel.loadFleetData(portrait) }
             fleet = result
             contentVisible = result.passed

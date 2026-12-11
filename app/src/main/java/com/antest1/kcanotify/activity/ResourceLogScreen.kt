@@ -891,8 +891,6 @@ private fun ResourceChart(
             LineChart(c).apply {
                 description.isEnabled = false
                 legend.isEnabled = false
-                // Let horizontal drags reach the pager instead of panning the chart.
-                setTouchEnabled(false)
             }
         },
         update = { chart ->

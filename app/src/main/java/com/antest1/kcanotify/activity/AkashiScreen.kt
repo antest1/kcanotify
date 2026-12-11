@@ -100,7 +100,7 @@ fun AkashiScreen(
         onBackClick = onBack,
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            InfoStrip(context, viewModel, currentDay)
+            InfoStrip(context, viewModel)
             Divider()
             FilterPanel(
                 context = context,
@@ -138,15 +138,15 @@ fun AkashiScreen(
 private fun InfoStrip(
     context: Context,
     viewModel: AkashiViewModel,
-    currentDay: Int,
 ) {
     val dateFormatter = SimpleDateFormat("yyyy/MM/dd", Locale.ENGLISH)
     val c = Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Tokyo"), java.util.Locale.JAPAN)
     c.setFirstDayOfWeek(Calendar.MONDAY)
+    val todayDay = c.get(Calendar.DAY_OF_WEEK) - 1
     val dateText = KcaUtils.format(
         "%s (%s)",
         dateFormatter.format(c.time),
-        context.getString(KcaUtils.getId("akashi_term_day_$currentDay", R.string::class.java))
+        context.getString(KcaUtils.getId("akashi_term_day_$todayDay", R.string::class.java))
     )
     val dmatCount = viewModel.getMaterialCount(6) ?: "0"
     val smatCount = viewModel.getMaterialCount(7) ?: "0"
@@ -448,14 +448,12 @@ private fun AkashiRow(
                 Text(
                     text = item.getEquipName(),
                     fontSize = 14.dp.asTextSize(),
-                    maxLines = 1,
                 )
             }
             Text(
                 text = item.getEquipSupport(),
                 color = Color(0xFF555555),
                 fontSize = 12.dp.asTextSize(),
-                maxLines = 2,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 4.dp, top = 2.dp),
@@ -471,7 +469,6 @@ private fun AkashiRow(
                 color = materialColor,
                 fontSize = 12.dp.asTextSize(),
                 textAlign = TextAlign.End,
-                maxLines = 2,
                 modifier = Modifier.padding(start = 4.dp),
             )
             Text(
@@ -479,7 +476,6 @@ private fun AkashiRow(
                 color = screwColor,
                 fontSize = 12.dp.asTextSize(),
                 textAlign = TextAlign.End,
-                maxLines = 2,
                 modifier = Modifier.padding(start = 4.dp),
             )
         }

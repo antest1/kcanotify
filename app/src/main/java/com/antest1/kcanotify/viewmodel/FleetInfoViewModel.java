@@ -36,14 +36,6 @@ public class FleetInfoViewModel extends AndroidViewModel {
     private final Context localizedContext;
     private static int currentFleet = 0;
 
-    /**
-     * Cache of equipment status resolved during one {@link #loadFleetData} run, keyed by item id.
-     * The same equipment id often appears on several ships, so this turns repeated SQLite reads +
-     * JSON parses into a single memory lookup per load. Cleared at the start of every load so it
-     * never holds stale data across fleets or rotations.
-     */
-    private final SparseArray<JsonObject> itemStatusCache = new SparseArray<>();
-
     public FleetInfoViewModel(@NonNull Application application) {
         super(application);
         localizedContext = LocaleUtils.getLocalizedContext(application);
@@ -70,14 +62,15 @@ public class FleetInfoViewModel extends AndroidViewModel {
     public FleetData loadFleetData(boolean isPortrait) {
         JsonArray deckData = dbHelper.getJsonArrayValue(KcaConstants.DB_KEY_DECKPORT);
         FleetData result = new FleetData();
-        itemStatusCache.clear();
+        SparseArray<JsonObject> itemStatusCache = new SparseArray<>();
+        int fleetIndex = currentFleet;
         if (deckData == null) {
             result.fleetName = "-";
             result.passed = false;
             return result;
         }
 
-        if (currentFleet == 4) {
+        if (fleetIndex == 4) {
             result.fleetName = localizedContext.getString(com.antest1.kcanotify.R.string.fleetlist_combined_fleet);
             if (deckData.size() < 2) {
                 result.passed = false;
@@ -93,25 +86,25 @@ public class FleetInfoViewModel extends AndroidViewModel {
                     data.add(itemC);
                 }
                 while (!isPortrait && data.size() < 12) data.add(new JsonObject());
-                result.rows = buildRows(data);
+                result.rows = buildRows(data, itemStatusCache);
                 result.passed = true;
                 result.fp = deckInfoCalc.getAirPowerRangeString(deckData, 0, null);
                 result.seek = KcaUtils.format(localizedContext.getString(com.antest1.kcanotify.R.string.fleetview_seekvalue_f),
                         deckInfoCalc.getSeekValue(deckData, "0,1", SEEK_33CN1, null));
             }
         } else {
-            if (deckData.size() <= currentFleet) {
-                result.fleetName = String.valueOf(currentFleet + 1);
+            if (deckData.size() <= fleetIndex) {
+                result.fleetName = String.valueOf(fleetIndex + 1);
                 result.passed = false;
             } else {
                 result.isCombined = false;
-                JsonObject fleetData = deckData.get(currentFleet).getAsJsonObject();
+                JsonObject fleetData = deckData.get(fleetIndex).getAsJsonObject();
                 result.fleetName = fleetData.get("api_name").getAsString();
-                result.rows = buildRows(deckInfoCalc.getDeckListInfo(deckData, currentFleet, "all", KC_REQ_LIST));
+                result.rows = buildRows(deckInfoCalc.getDeckListInfo(deckData, fleetIndex, "all", KC_REQ_LIST), itemStatusCache);
                 result.passed = true;
-                result.fp = deckInfoCalc.getAirPowerRangeString(deckData, currentFleet, null);
+                result.fp = deckInfoCalc.getAirPowerRangeString(deckData, fleetIndex, null);
                 result.seek = KcaUtils.format(localizedContext.getString(com.antest1.kcanotify.R.string.fleetview_seekvalue_f),
-                        deckInfoCalc.getSeekValue(deckData, String.valueOf(currentFleet), SEEK_33CN1, null));
+                        deckInfoCalc.getSeekValue(deckData, String.valueOf(fleetIndex), SEEK_33CN1, null));
             }
         }
         return result;
@@ -121,20 +114,20 @@ public class FleetInfoViewModel extends AndroidViewModel {
      * Converts the raw `{kc, user}` rows into the display model used by the Compose screen.
      * This is the former {@code KcaFleetInfoItemAdapter.getView} assembly logic.
      */
-    private List<FleetShipRow> buildRows(JsonArray data) {
+    private List<FleetShipRow> buildRows(JsonArray data, SparseArray<JsonObject> itemStatusCache) {
         List<FleetShipRow> rows = new ArrayList<>(data.size());
         for (int i = 0; i < data.size(); i++) {
             JsonObject item = data.get(i).getAsJsonObject();
             if (!item.has("kc") || item.get("kc").isJsonNull()) {
                 rows.add(null);
             } else {
-                rows.add(buildRow(item));
+                rows.add(buildRow(item, itemStatusCache));
             }
         }
         return rows;
     }
 
-    private FleetShipRow buildRow(JsonObject data) {
+    private FleetShipRow buildRow(JsonObject data, SparseArray<JsonObject> itemStatusCache) {
         JsonObject kcdata = data.getAsJsonObject("kc");
         JsonObject userdata = data.getAsJsonObject("user");
 
@@ -167,7 +160,7 @@ public class FleetInfoViewModel extends AndroidViewModel {
         for (int j = 0; j < ship_slot.size(); j++) {
             int item_id = ship_slot.get(j).getAsInt();
             if (item_id > 0) {
-                JsonObject itemData = getItemStatusCached(item_id, "level,alv", "id,type,name");
+                JsonObject itemData = getItemStatusCached(itemStatusCache, item_id, "level,alv", "id,type,name");
                 if (itemData != null) {
                     int item_kc_id = itemData.get("id").getAsInt();
                     if (KcaApiData.kcTaisenOverPlaneItemData.contains(item_kc_id)) {
@@ -275,11 +268,11 @@ public class FleetInfoViewModel extends AndroidViewModel {
      * Like {@link KcaApiData#getUserItemStatusById(int, String, String)} but memoised within this
      * load so the same equipment id is read from SQLite + parsed only once per fleet.
      */
-    private JsonObject getItemStatusCached(int id, String list, String kclist) {
-        JsonObject cached = itemStatusCache.get(id);
+    private JsonObject getItemStatusCached(SparseArray<JsonObject> cache, int id, String list, String kclist) {
+        JsonObject cached = cache.get(id);
         if (cached != null) return cached;
         JsonObject data = getUserItemStatusById(id, list, kclist);
-        if (data != null) itemStatusCache.put(id, data);
+        if (data != null) cache.put(id, data);
         return data;
     }
 

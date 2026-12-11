@@ -123,7 +123,7 @@ fun ShipInfoFilterScreen(onBack: () -> Unit) {
         if (index == criteria.lastIndex) {
             criteria.add(FilterCriterion(0, 0, ""))
             persistCriteria()
-        } else if (criteria.size > 2) {
+        } else if (criteria.size > 1) {
             criteria.removeAt(index)
             persistCriteria()
         }

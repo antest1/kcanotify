@@ -106,7 +106,7 @@ public class ResourceLogViewModel extends AndroidViewModel {
     }
 
     public void clearResourceLog() {
-        resourceLogger.clearResoureLog();
+        resourceLogger.clearResourceLog();
     }
 
     public long getInterval(int interval_value) {
