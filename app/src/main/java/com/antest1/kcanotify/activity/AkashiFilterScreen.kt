@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -104,7 +105,9 @@ fun AkashiFilterScreen(onBack: () -> Unit) {
                     .fillMaxWidth()
                     .weight(1f)
                     .background(colorResource(R.color.colorAkashiEquipFilterPanel)),
-                contentPadding = PaddingValues(5.dp),
+                contentPadding = PaddingValues(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 items(ALL_EQUIP_TYPES) { type ->
                     EquipFilterButton(

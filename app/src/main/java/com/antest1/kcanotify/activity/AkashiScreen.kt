@@ -5,9 +5,9 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -25,13 +25,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.SelectableChipColors
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,21 +40,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.antest1.kcanotify.KcaApiData
 import com.antest1.kcanotify.KcaUtils
 import com.antest1.kcanotify.R
 import com.antest1.kcanotify.ui.component.KcaScreen
 import com.antest1.kcanotify.ui.theme.asTextSize
 import com.antest1.kcanotify.viewmodel.AkashiViewModel
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -73,12 +80,19 @@ fun AkashiScreen(
     var filterActive by remember { mutableStateOf(viewModel.isFilterActive()) }
     var rowItems by remember { mutableStateOf(emptyList<com.antest1.kcanotify.KcaAkashiListViewItem>()) }
 
-    val dmatCount by remember { mutableStateOf(viewModel.getMaterialCount(6) ?: "0") }
-    val smatCount by remember { mutableStateOf(viewModel.getMaterialCount(7) ?: "0") }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
 
-    fun reloadList() {
-        rowItems = viewModel.buildAkashiList(currentDay, isSafeChecked, isStarChecked)
+    fun reloadList(scrollToTop: Boolean = false) {
+        if (viewModel.isDataLoaded && KcaApiData.getKcItemStatusById(2, "name") != null) {
+            rowItems = viewModel.buildAkashiList(currentDay, isSafeChecked, isStarChecked)
+        } else {
+            rowItems = emptyList()
+        }
         filterActive = viewModel.isFilterActive()
+        if (scrollToTop) {
+            scope.launch { listState.scrollToItem(0) }
+        }
     }
 
     val filterLauncher = rememberLauncherForActivityResult(
@@ -93,8 +107,6 @@ fun AkashiScreen(
         reloadList()
     }
 
-    val dateFormatter = SimpleDateFormat("yyyy/MM/dd", Locale.ENGLISH)
-
     KcaScreen(
         title = context.getString(R.string.action_akashi),
         onBackClick = onBack,
@@ -108,15 +120,20 @@ fun AkashiScreen(
                 isSafeChecked = isSafeChecked,
                 isStarChecked = isStarChecked,
                 filterActive = filterActive,
-                onDaySelected = { day -> currentDay = day; reloadList() },
+                onDaySelected = { day -> currentDay = day; reloadList(scrollToTop = true) },
                 onUnsafeClick = { isSafeChecked = false; reloadList() },
                 onSafeClick = { isSafeChecked = true; reloadList() },
-                onStarClick = { isStarChecked = !isStarChecked; viewModel.setStarChecked(isStarChecked); reloadList() },
+                onStarClick = {
+                    isStarChecked = !isStarChecked
+                    viewModel.setStarChecked(isStarChecked)
+                    reloadList(scrollToTop = true)
+                },
                 onFilterClick = { filterLauncher.launch(Intent(context, com.antest1.kcanotify.activity.AkashiFilterActivity::class.java)) },
             )
             Divider()
             AkashiList(
                 items = rowItems,
+                listState = listState,
                 isSafeChecked = isSafeChecked,
                 isStarred = { viewModel.isStarred(it) },
                 onItemClick = { equipId, itemInfo ->
@@ -216,9 +233,10 @@ private fun Divider() {
 }
 
 private val SegmentOutlineColor = Color(0xFF9E9E9E)
+private val AkashiChipShape = RoundedCornerShape(8.dp)
 
 @Composable
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 private fun FilterPanel(
     context: Context,
     currentDay: Int,
@@ -231,50 +249,118 @@ private fun FilterPanel(
     onStarClick: () -> Unit,
     onFilterClick: () -> Unit,
 ) {
-    FlowRow(
+    val dayLabels = remember(context) {
+        (0 until 7).map { day ->
+            context.getString(KcaUtils.getId("akashi_term_day_$day", R.string::class.java)).take(2)
+        }
+    }
+
+    AdaptiveTwoGroupBar(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(5.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        // Filter settings first, with the filter icon.
-        AkashiChip(
-            label = context.getString(R.string.aa_btn_filter),
-            selected = filterActive,
-            onClick = onFilterClick,
-            leadingIcon = R.drawable.ic_filter_list,
-        )
-        AkashiGroupSeparator()
-        // Favourite-only filter (Material star icon).
-        AkashiStarChip(checked = isStarChecked, onClick = onStarClick)
-        AkashiGroupSeparator()
-        // Improvement mode.
-        AkashiChip(
-            label = context.getString(R.string.aa_btn_safe_state0),
-            selected = !isSafeChecked,
-            onClick = onUnsafeClick,
-        )
-        AkashiChip(
-            label = context.getString(R.string.aa_btn_safe_state1),
-            selected = isSafeChecked,
-            onClick = onSafeClick,
-        )
-        AkashiGroupSeparator()
-        // Day of the week, kept together as one wrapping group.
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            for (day in 0 until 7) {
-                // Keep the day chips compact with 2-letter labels (Su, Mo, ...).
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalGap = 6.dp,
+        verticalGap = 6.dp,
+        first = {
+            // Filter settings, favourite toggle, and improvement mode kept together as one group.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 AkashiChip(
-                    label = context.getString(
-                        KcaUtils.getId("akashi_term_day_$day", R.string::class.java)
-                    ).take(2),
-                    selected = day == currentDay,
-                    onClick = { onDaySelected(day) },
+                    label = context.getString(R.string.aa_btn_filter),
+                    selected = filterActive,
+                    onClick = onFilterClick,
+                    leadingIcon = R.drawable.ic_filter_list,
                 )
+                AkashiGroupSeparator()
+                AkashiStarChip(checked = isStarChecked, onClick = onStarClick)
+                AkashiGroupSeparator()
+                AkashiChip(
+                    label = context.getString(R.string.aa_btn_safe_state0),
+                    selected = !isSafeChecked,
+                    onClick = onUnsafeClick,
+                )
+                AkashiChip(
+                    label = context.getString(R.string.aa_btn_safe_state1),
+                    selected = isSafeChecked,
+                    onClick = onSafeClick,
+                )
+            }
+        },
+        separator = {
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(20.dp)
+                    .background(SegmentOutlineColor),
+            )
+        },
+        second = {
+            // Compact 7-day chip group: tighter horizontal padding keeps all 7 days on 1 row on phones.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                dayLabels.forEachIndexed { day, label ->
+                    AkashiChip(
+                        label = label,
+                        selected = day == currentDay,
+                        onClick = { onDaySelected(day) },
+                        horizontalPadding = 8.dp,
+                        minWidth = 36.dp,
+                    )
+                }
+            }
+        },
+    )
+}
+
+/**
+ * Places [first], [separator], and [second] on one row when they all fit within the available
+ * width; otherwise stacks [first] above [second] and omits [separator] so it never dangles.
+ */
+@Composable
+private fun AdaptiveTwoGroupBar(
+    first: @Composable () -> Unit,
+    separator: @Composable () -> Unit,
+    second: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    horizontalGap: Dp = 6.dp,
+    verticalGap: Dp = 6.dp,
+) {
+    Layout(
+        modifier = modifier,
+        content = {
+            first()
+            separator()
+            second()
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val firstPlaceable = measurables[0].measure(loose)
+        val sepPlaceable = measurables[1].measure(loose)
+        val secondPlaceable = measurables[2].measure(loose)
+        val hGap = horizontalGap.roundToPx()
+        val vGap = verticalGap.roundToPx()
+
+        val fitsOnOneRow =
+            firstPlaceable.width + hGap + sepPlaceable.width + hGap + secondPlaceable.width <= constraints.maxWidth
+
+        if (fitsOnOneRow) {
+            val rowHeight = maxOf(firstPlaceable.height, sepPlaceable.height, secondPlaceable.height)
+            layout(constraints.maxWidth, rowHeight) {
+                firstPlaceable.placeRelative(0, (rowHeight - firstPlaceable.height) / 2)
+                val sepX = firstPlaceable.width + hGap
+                sepPlaceable.placeRelative(sepX, (rowHeight - sepPlaceable.height) / 2)
+                val secondX = sepX + sepPlaceable.width + hGap
+                secondPlaceable.placeRelative(secondX, (rowHeight - secondPlaceable.height) / 2)
+            }
+        } else {
+            val totalHeight = firstPlaceable.height + vGap + secondPlaceable.height
+            layout(constraints.maxWidth, totalHeight) {
+                firstPlaceable.placeRelative(0, 0)
+                secondPlaceable.placeRelative(0, firstPlaceable.height + vGap)
             }
         }
     }
@@ -287,92 +373,109 @@ private fun FlowRowScope.AkashiGroupSeparator() {
         modifier = Modifier
             .align(Alignment.CenterVertically)
             .width(1.dp)
-            .height(24.dp)
+            .height(20.dp)
             .background(SegmentOutlineColor),
     )
 }
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 private fun AkashiChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
     leadingIcon: Int? = null,
+    horizontalPadding: Dp = 10.dp,
+    minWidth: Dp = 0.dp,
 ) {
-    FilterChip(
+    AkashiChipSurface(
         selected = selected,
         onClick = onClick,
-        label = {
-            Text(text = label)
-        },
-        leadingIcon = leadingIcon?.let { res ->
-            {
-                Icon(
-                    painter = painterResource(res),
-                    contentDescription = null,
-                )
-            }
-        },
-        colors = akashiChipColors(),
-        border = akashiChipBorder(selected),
-    )
+        horizontalPadding = horizontalPadding,
+        minWidth = minWidth,
+    ) {
+        if (leadingIcon != null) {
+            Icon(
+                painter = painterResource(leadingIcon),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+        }
+        Text(
+            text = label,
+            fontSize = 13.dp.asTextSize(),
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+        )
+    }
 }
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 private fun AkashiStarChip(
     checked: Boolean,
     onClick: () -> Unit,
 ) {
-    FilterChip(
+    AkashiChipSurface(
         selected = checked,
         onClick = onClick,
-        label = {
-            Icon(
-                painter = painterResource(
-                    if (checked) R.drawable.ic_star_filled else R.drawable.ic_star_outline
-                ),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-        },
-        colors = akashiChipColors(),
-        border = akashiChipBorder(checked),
-    )
+        horizontalPadding = 8.dp,
+        minWidth = 36.dp,
+    ) {
+        Icon(
+            painter = painterResource(
+                if (checked) R.drawable.ic_star_filled else R.drawable.ic_star_outline
+            ),
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+        )
+    }
 }
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
-private fun akashiChipColors(): SelectableChipColors =
-    FilterChipDefaults.filterChipColors(
-        containerColor = Color.Transparent,
-        labelColor = colorResource(R.color.colorBtnText),
-        selectedContainerColor = colorResource(R.color.colorAccent),
-        selectedLabelColor = Color.White,
-    )
+private fun AkashiChipSurface(
+    selected: Boolean,
+    onClick: () -> Unit,
+    horizontalPadding: Dp,
+    minWidth: Dp,
+    content: @Composable () -> Unit,
+) {
+    val accent = colorResource(R.color.colorAccent)
+    val containerColor = if (selected) accent else Color.Transparent
+    val contentColor = if (selected) Color.White else colorResource(R.color.colorBtnText)
+    val borderColor = if (selected) accent else SegmentOutlineColor
 
-@Composable
-@OptIn(ExperimentalMaterial3Api::class)
-private fun akashiChipBorder(selected: Boolean): BorderStroke =
-    FilterChipDefaults.filterChipBorder(
-        enabled = true,
-        selected = selected,
-        borderColor = SegmentOutlineColor,
-        selectedBorderColor = colorResource(R.color.colorAccent),
-        borderWidth = 1.dp,
-        selectedBorderWidth = 1.dp,
-    )
+    Surface(
+        shape = AkashiChipShape,
+        color = containerColor,
+        contentColor = contentColor,
+        border = BorderStroke(1.dp, borderColor),
+        modifier = Modifier
+            .height(32.dp)
+            .widthIn(min = minWidth)
+            .clip(AkashiChipShape)
+            .clickable(onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = horizontalPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            content()
+        }
+    }
+}
 
 @Composable
 private fun AkashiList(
     items: List<com.antest1.kcanotify.KcaAkashiListViewItem>,
+    listState: LazyListState,
     isSafeChecked: Boolean,
     isStarred: (Int) -> Boolean,
     onItemClick: (Int, String) -> Unit,
     onStarClick: (Int) -> Unit,
 ) {
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxWidth()
             .fillMaxHeight()
