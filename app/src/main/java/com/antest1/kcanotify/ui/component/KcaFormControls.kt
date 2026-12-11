@@ -5,15 +5,18 @@ import android.text.InputType
 import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.View
+import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.CheckBox
 import android.widget.EditText
 import androidx.appcompat.widget.AppCompatSpinner
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.antest1.kcanotify.R
 
@@ -45,9 +48,15 @@ fun KcaSpinner(
 ) {
     val currentOnSelected by rememberUpdatedState(onSelected)
     AndroidView(
-        modifier = modifier,
+        // Give AppCompatSpinner a bounded height when the caller doesn't supply one (e.g. inside
+        // verticalScroll) so MeasureSpec.EXACTLY is passed and the native dropdown arrow renders.
+        modifier = modifier.heightIn(min = 36.dp, max = 40.dp),
         factory = { context ->
             AppCompatSpinner(context).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                )
                 adapter = spinnerAdapter(context, items, itemLayout, dropdownLayout)
                 tag = items
                 isEnabled = enabled
