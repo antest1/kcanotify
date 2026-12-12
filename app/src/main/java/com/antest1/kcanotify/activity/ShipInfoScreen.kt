@@ -9,11 +9,13 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,9 +64,11 @@ import com.antest1.kcanotify.KcaApiData
 import com.antest1.kcanotify.KcaUtils
 import com.antest1.kcanotify.R
 import com.antest1.kcanotify.ui.component.KcaButton
-import com.antest1.kcanotify.ui.component.KcaPlainEditText
+import com.antest1.kcanotify.ui.component.KcaChip
 import com.antest1.kcanotify.ui.component.KcaScreen
+import com.antest1.kcanotify.ui.component.KcaSearchBar
 import com.antest1.kcanotify.ui.component.KcaTonalButton
+import com.antest1.kcanotify.ui.theme.KcaColors
 import com.antest1.kcanotify.ui.theme.asTextSize
 import com.antest1.kcanotify.viewmodel.ShipInfoViewModel
 import com.google.gson.JsonArray
@@ -85,7 +89,6 @@ fun ShipInfoScreen(
     var rowItems by remember { mutableStateOf(viewModel.items.toList()) }
     var totalExp by remember { mutableLongStateOf(viewModel.totalExp) }
     var filterActive by remember { mutableStateOf(viewModel.isFilterActive()) }
-    var searchVisible by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var exportVisible by remember { mutableStateOf(false) }
     var kanmusuText by remember { mutableStateOf("") }
@@ -174,9 +177,31 @@ fun ShipInfoScreen(
         Box(
             modifier = Modifier.fillMaxSize(),
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    KcaButton(
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 5.dp),
+            ) {
+                KcaSearchBar(
+                    value = query,
+                    onValueChange = ::applySearch,
+                    placeholder = stringResource(R.string.shipinfo_btn_search_hint),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp)
+                        .padding(bottom = 8.dp),
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp)
+                        .padding(bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    val accent = colorResource(R.color.colorAccent)
+                    KcaChip(
                         text = stringResource(R.string.shipinfo_btn_sort),
                         onClick = {
                             if (!exportVisible) {
@@ -185,17 +210,20 @@ fun ShipInfoScreen(
                                 )
                             }
                         },
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 4.dp, vertical = 2.dp),
-                        containerColor = colorResource(R.color.colorBtn),
+                        containerColor = KcaColors.ChipSurface,
                         contentColor = colorResource(R.color.colorBtnText),
-                        textSize = 16.dp.asTextSize(),
+                        border = BorderStroke(1.dp, KcaColors.ChipOutline),
+                        textSize = 13.dp.asTextSize(),
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_sort),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
                     )
-                    MenuButton(
+                    KcaChip(
                         text = stringResource(R.string.shipinfo_btn_filter),
-                        active = filterActive,
-                        modifier = Modifier.weight(1f),
                         onClick = {
                             if (!exportVisible) {
                                 filterLauncher.launch(
@@ -203,49 +231,39 @@ fun ShipInfoScreen(
                                 )
                             }
                         },
+                        containerColor = if (filterActive) accent else KcaColors.ChipSurface,
+                        contentColor = if (filterActive) Color.White else colorResource(R.color.colorBtnText),
+                        border = BorderStroke(1.dp, if (filterActive) accent else KcaColors.ChipOutline),
+                        textSize = 13.dp.asTextSize(),
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_filter_list),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
                     )
-                    MenuButton(
-                        text = stringResource(R.string.shipinfo_btn_search),
-                        active = searchVisible,
+                    Column(
                         modifier = Modifier.weight(1f),
-                        onClick = { searchVisible = !searchVisible },
-                    )
-                }
-
-                if (searchVisible) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalAlignment = Alignment.End,
                     ) {
-                        KcaPlainEditText(
-                            value = query,
-                            onValueChange = ::applySearch,
-                            hint = stringResource(R.string.shipinfo_btn_search_hint),
-                            modifier = Modifier.weight(1f),
+                        Text(
+                            text = countText,
+                            color = Color(0xFF555555),
+                            fontSize = 11.dp.asTextSize(),
+                            textAlign = TextAlign.End,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = totalExpText,
+                            color = Color(0xFF555555),
+                            fontSize = 11.dp.asTextSize(),
+                            textAlign = TextAlign.End,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 2.dp),
-                ) {
-                    Spacer(modifier = Modifier.weight(1f))
-                    Text(
-                        text = countText,
-                        fontSize = 12.dp.asTextSize(),
-                        textAlign = TextAlign.End,
-                        maxLines = 1,
-                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 2.dp),
-                    )
-                    Text(
-                        text = totalExpText,
-                        fontSize = 12.dp.asTextSize(),
-                        textAlign = TextAlign.End,
-                        maxLines = 1,
-                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 2.dp),
-                    )
                 }
 
                 LazyColumn(
@@ -284,31 +302,6 @@ fun ShipInfoScreen(
             }
         }
     }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Menu controls
-// ---------------------------------------------------------------------------------------------
-
-@Composable
-private fun MenuButton(
-    text: String,
-    active: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    KcaButton(
-        text = text,
-        onClick = onClick,
-        modifier = modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-        containerColor = colorResource(
-            if (active) R.color.colorAccent else R.color.colorBtn
-        ),
-        contentColor = colorResource(
-            if (active) R.color.colorBtnTextAccent else R.color.colorBtnText
-        ),
-        textSize = 16.dp.asTextSize(),
-    )
 }
 
 // ---------------------------------------------------------------------------------------------

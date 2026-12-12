@@ -9,16 +9,15 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,9 +56,11 @@ import com.antest1.kcanotify.KcaApiData
 import com.antest1.kcanotify.KcaUtils
 import com.antest1.kcanotify.R
 import com.antest1.kcanotify.ui.component.KcaButton
-import com.antest1.kcanotify.ui.component.KcaPlainEditText
+import com.antest1.kcanotify.ui.component.KcaChip
 import com.antest1.kcanotify.ui.component.KcaScreen
+import com.antest1.kcanotify.ui.component.KcaSearchBar
 import com.antest1.kcanotify.ui.component.KcaTonalButton
+import com.antest1.kcanotify.ui.theme.KcaColors
 import com.antest1.kcanotify.ui.theme.asTextSize
 import com.antest1.kcanotify.viewmodel.EquipmentInfoViewModel
 import com.google.gson.JsonArray
@@ -89,7 +90,18 @@ fun EquipmentInfoScreen(
     var rowItems by remember { mutableStateOf(viewModel.items.toList()) }
     var totalCount by remember { mutableIntStateOf(viewModel.totalCount) }
     var totalStars by remember { mutableIntStateOf(viewModel.starCount) }
-    var filterActive by remember { mutableStateOf(viewModel.filterCond != "all") }
+    var filterCond by remember { mutableStateOf(viewModel.filterCond) }
+    val filterActive = filterCond != "all"
+    val totalTypeCount = remember(context) {
+        var count = KcaApiData.T3_COUNT
+        while (count > 0 && context.resources.getIdentifier("item_$count", "mipmap", context.packageName) == 0) {
+            count--
+        }
+        count
+    }
+    val selectedTypeCount = remember(filterCond) {
+        if (filterCond == "all") totalTypeCount else filterCond.split(",").count { it.isNotEmpty() }
+    }
     var query by remember { mutableStateOf("") }
     var expandedIds by remember { mutableStateOf(emptySet<Int>()) }
     var exportVisible by remember { mutableStateOf(false) }
@@ -125,7 +137,7 @@ fun EquipmentInfoScreen(
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             viewModel.loadList()
-            filterActive = viewModel.filterCond != "all"
+            filterCond = viewModel.filterCond
             refreshFromViewModel()
         }
     }
@@ -164,24 +176,31 @@ fun EquipmentInfoScreen(
                 .padding(5.dp),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                // The XML filter button is match_parent tall inside a wrap-height row: the row is
-                // as tall as the platform EditText and the button stretches to that height minus
-                // its 4dp vertical margins.
+                KcaSearchBar(
+                    value = query,
+                    onValueChange = ::applySearch,
+                    placeholder = stringResource(R.string.equipinfo_search_hint),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp)
+                        .padding(bottom = 8.dp),
+                )
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 5.dp)
-                        .height(IntrinsicSize.Min),
+                        .padding(horizontal = 4.dp)
+                        .padding(bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    KcaPlainEditText(
-                        value = query,
-                        onValueChange = ::applySearch,
-                        hint = stringResource(R.string.equipinfo_search_hint),
-                        modifier = Modifier.weight(1f),
-                    )
-                    val active = filterActive
-                    KcaButton(
-                        text = stringResource(R.string.equipinfo_filter),
+                    val accent = colorResource(R.color.colorAccent)
+                    val filterLabel = if (filterActive) {
+                        "${stringResource(R.string.equipinfo_filter)} ($selectedTypeCount/$totalTypeCount)"
+                    } else {
+                        stringResource(R.string.equipinfo_filter)
+                    }
+                    KcaChip(
+                        text = filterLabel,
                         onClick = {
                             if (!exportVisible) {
                                 filterLauncher.launch(
@@ -189,36 +208,32 @@ fun EquipmentInfoScreen(
                                 )
                             }
                         },
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
-                        containerColor = colorResource(
-                            if (active) R.color.colorAccent else R.color.colorBtn
-                        ),
-                        contentColor = colorResource(
-                            if (active) R.color.colorBtnTextAccent else R.color.colorBtnText
-                        ),
-                        textSize = 12.sp,
+                        containerColor = if (filterActive) accent else KcaColors.ChipSurface,
+                        contentColor = if (filterActive) Color.White else colorResource(R.color.colorBtnText),
+                        border = BorderStroke(1.dp, if (filterActive) accent else KcaColors.ChipOutline),
+                        textSize = 13.dp.asTextSize(),
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_filter_list),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
                     )
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 2.dp),
-                ) {
                     Spacer(modifier = Modifier.weight(1f))
                     Text(
                         text = countText,
+                        color = Color(0xFF555555),
                         fontSize = 12.sp,
                         textAlign = TextAlign.End,
-                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 2.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp),
                     )
                     Text(
                         text = starText,
+                        color = colorResource(R.color.itemlevel),
                         fontSize = 12.sp,
                         textAlign = TextAlign.End,
-                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 2.dp),
+                        modifier = Modifier.padding(start = 4.dp),
                     )
                 }
 

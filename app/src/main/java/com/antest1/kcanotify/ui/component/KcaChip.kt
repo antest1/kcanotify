@@ -42,6 +42,7 @@ fun KcaChip(
     contentColor: Color = KcaColors.BtnText,
     border: BorderStroke? = null,
     textSize: TextUnit = 13.sp,
+    height: Dp = 32.dp,
     horizontalPadding: Dp = 10.dp,
     minWidth: Dp = 0.dp,
     icon: @Composable (() -> Unit)? = null,
@@ -52,7 +53,7 @@ fun KcaChip(
         contentColor = contentColor,
         border = border,
         modifier = modifier
-            .height(32.dp)
+            .height(height)
             .widthIn(min = minWidth)
             .clip(KcaChipShape)
             .clickable(enabled = enabled, onClick = onClick),
