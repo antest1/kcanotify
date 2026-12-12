@@ -2,31 +2,28 @@ package com.antest1.kcanotify.ui.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.antest1.kcanotify.R
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import com.antest1.kcanotify.R
+import com.antest1.kcanotify.ui.theme.KcaColors
+import com.antest1.kcanotify.ui.theme.asTextSize
 
 /**
  * Filled Material 3 button, equivalent to a plain XML `<Button>`.
@@ -104,72 +101,81 @@ fun KcaMainButton(
 }
 
 /**
- * Row of the three bulk-selection actions used by the equipment filter screens:
- * select all, select none and reverse the selection.
- *
- * Material 3 outlined buttons (secondary action emphasis) with a leading icon and a
- * title-cased label, evenly distributed with 8dp spacing.
+ * Compact Material 3 chip row for bulk-selection actions on the equipment filter screens:
+ * clear (showing the current selected/total count, hidden when nothing is selected),
+ * select all (hidden when everything is already selected), and reverse selection (shown only when
+ * partially selected so it never duplicates clear or select all).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KcaBulkSelectionActions(
+    selectedCount: Int,
+    totalCount: Int,
     onSelectAll: () -> Unit,
     onSelectNone: () -> Unit,
     onReverse: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        KcaOutlinedActionButton(
-            icon = Icons.Filled.Done,
-            text = actionLabel(stringResource(R.string.filter_equip_all)),
-            onClick = onSelectAll,
-            modifier = Modifier.weight(1f),
-        )
-        KcaOutlinedActionButton(
-            icon = Icons.Filled.Clear,
-            text = actionLabel(stringResource(R.string.filter_equip_none)),
-            onClick = onSelectNone,
-            modifier = Modifier.weight(1f),
-        )
-        KcaOutlinedActionButton(
-            icon = Icons.Filled.Refresh,
-            text = actionLabel(stringResource(R.string.filter_equip_rev)),
-            onClick = onReverse,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
+    val contentColor = colorResource(R.color.colorBtnText)
+    val chipBorder = BorderStroke(1.dp, KcaColors.ChipOutline)
+    val textSize = 13.dp.asTextSize()
 
-@Composable
-private fun KcaOutlinedActionButton(
-    icon: ImageVector,
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    OutlinedButton(
-        onClick = onClick,
+    FlowRow(
         modifier = modifier,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primaryContainer),
-        colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = MaterialTheme.colorScheme.primaryContainer,
-        ),
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = text,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-        )
+        if (selectedCount > 0) {
+            KcaChip(
+                text = "${actionLabel(stringResource(R.string.filter_equip_none))} ($selectedCount/$totalCount)",
+                onClick = onSelectNone,
+                containerColor = KcaColors.ChipSurface,
+                contentColor = contentColor,
+                border = chipBorder,
+                textSize = textSize,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Filled.Clear,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                },
+            )
+        }
+        if (selectedCount < totalCount) {
+            KcaChip(
+                text = actionLabel(stringResource(R.string.filter_equip_all)),
+                onClick = onSelectAll,
+                containerColor = KcaColors.ChipSurface,
+                contentColor = contentColor,
+                border = chipBorder,
+                textSize = textSize,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Filled.Done,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                },
+            )
+        }
+        if (selectedCount in 1 until totalCount) {
+            KcaChip(
+                text = actionLabel(stringResource(R.string.filter_equip_rev)),
+                onClick = onReverse,
+                containerColor = KcaColors.ChipSurface,
+                contentColor = contentColor,
+                border = chipBorder,
+                textSize = textSize,
+                icon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_swap_horiz),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                },
+            )
+        }
     }
 }
 
