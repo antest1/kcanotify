@@ -25,10 +25,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -75,10 +71,6 @@ private val WorldChips = listOf(
     R.string.expdtable_btn_w6 to 6,
 )
 
-/**
- * Expedition table screen: world filter chips, the great-success/daihatsu modifiers and the
- * expandable expedition list. See `docs/screens/expedition-table.md` for the full spec.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExpeditionTableScreen(
@@ -168,9 +160,9 @@ private fun FilterChipRow(
     FlowRow(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 5.dp),
-        // `app:chipSpacingVertical="-8dp"`: wrapped rows overlap slightly.
-        verticalArrangement = Arrangement.spacedBy((-8).dp),
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         WorldChips.forEach { (textRes, world) ->
             val container = if (world == 0) {
@@ -186,59 +178,39 @@ private fun FilterChipRow(
             KcaChip(
                 text = stringResource(textRes),
                 onClick = { onWorldClick(world) },
-                modifier = Modifier.padding(3.dp),
                 containerColor = container,
                 contentColor = content,
-                textSize = 15.dp.asTextSize(),
+                textSize = 13.dp.asTextSize(),
+                horizontalPadding = 8.dp,
+                minWidth = 36.dp,
             )
         }
 
-        // `Widget.Material3.Chip.Filter`, never selected: only the label switches Normal / Great.
-        FilterChip(
-            selected = false,
+        // Great-success toggle (label switches Normal / Great).
+        KcaChip(
+            text = greatSuccessText,
             onClick = onGreatSuccessClick,
-            label = {
-                Text(
-                    text = greatSuccessText,
-                    fontSize = 15.dp.asTextSize(),
-                    color = colorResource(R.color.colorBtnText),
-                )
-            },
-            modifier = Modifier.padding(3.dp),
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-            colors = FilterChipDefaults.filterChipColors(
-                containerColor = KcaColors.ChipSurface,
-            ),
-            border = FilterChipDefaults.filterChipBorder(
-                enabled = true,
-                selected = false,
-                borderColor = KcaColors.ChipOutline,
-            ),
+            containerColor = KcaColors.ChipSurface,
+            contentColor = colorResource(R.color.colorBtnText),
+            border = BorderStroke(1.dp, KcaColors.ChipOutline),
+            textSize = 13.dp.asTextSize(),
         )
 
-        // Plain `<Chip>`: Material 3 assist chip with the drum icon.
-        AssistChip(
+        // Daihatsu count cycler with the drum icon.
+        KcaChip(
+            text = ExpeditionTableViewModel.getDaihatsuCountString(daihatsuCount),
             onClick = onDaihatsuClick,
-            label = {
-                Text(
-                    text = ExpeditionTableViewModel.getDaihatsuCountString(daihatsuCount),
-                    fontSize = 15.dp.asTextSize(),
-                    color = colorResource(R.color.colorBtnText),
-                )
-            },
-            leadingIcon = {
+            containerColor = KcaColors.ChipSurface,
+            contentColor = colorResource(R.color.colorBtnText),
+            border = BorderStroke(1.dp, KcaColors.ChipOutline),
+            textSize = 13.dp.asTextSize(),
+            icon = {
                 Image(
                     painter = painterResource(R.mipmap.item_20),
                     contentDescription = null,
-                    modifier = Modifier.size(AssistChipDefaults.IconSize),
+                    modifier = Modifier.size(16.dp),
                 )
             },
-            modifier = Modifier.padding(3.dp),
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-            colors = AssistChipDefaults.assistChipColors(
-                containerColor = KcaColors.ChipSurface,
-            ),
-            border = BorderStroke(1.dp, KcaColors.ChipOutline),
         )
     }
 }

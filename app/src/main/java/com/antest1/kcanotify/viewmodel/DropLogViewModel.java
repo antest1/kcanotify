@@ -30,7 +30,7 @@ import java.util.Locale;
 import static com.antest1.kcanotify.KcaUtils.getId;
 
 /**
- * Query state and business logic for {@link com.antest1.kcanotify.DropLogActivity}.
+ * Query state and business logic for {@link com.antest1.kcanotify.activity.DropLogActivity}.
  */
 public class DropLogViewModel extends AndroidViewModel {
     public static final long DAY_MILLISECOND = 86400000;
@@ -153,7 +153,11 @@ public class DropLogViewModel extends AndroidViewModel {
             mapEnabled = false;
         } else {
             currentWorld = Integer.parseInt(value);
+            currentMap = 0;
+            currentNode = 0;
             conditionData.addProperty("world", currentWorld);
+            conditionData.remove("map");
+            conditionData.remove("node");
             mapList = dropLogger.getMapList(currentWorld);
             mapEnabled = true;
         }
@@ -176,7 +180,9 @@ public class DropLogViewModel extends AndroidViewModel {
             nodeEnabled = false;
         } else {
             currentMap = Integer.parseInt(value);
+            currentNode = 0;
             conditionData.addProperty("map", currentMap);
+            conditionData.remove("node");
             nodeList = dropLogger.getNodeList(currentWorld, currentMap);
             nodeEnabled = true;
         }
@@ -194,16 +200,8 @@ public class DropLogViewModel extends AndroidViewModel {
         }
     }
 
-    public void updateRankFlag(int viewId, boolean checked) {
-        if (viewId == R.id.droplog_rank_s) {
-            rankFlag = rank_bitop(rankFlag, RANK_S, checked);
-        } else if (viewId == R.id.droplog_rank_a) {
-            rankFlag = rank_bitop(rankFlag, RANK_A, checked);
-        } else if (viewId == R.id.droplog_rank_b) {
-            rankFlag = rank_bitop(rankFlag, RANK_B, checked);
-        } else if (viewId == R.id.droplog_rank_x) {
-            rankFlag = rank_bitop(rankFlag, RANK_C | RANK_D | RANK_E, checked);
-        }
+    public void setRankFlag(int rankBit, boolean checked) {
+        rankFlag = rank_bitop(rankFlag, rankBit, checked);
         setConditionData("rank", convertRankFlagToText(rankFlag));
     }
 
