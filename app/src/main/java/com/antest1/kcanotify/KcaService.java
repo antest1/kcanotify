@@ -129,6 +129,7 @@ public class KcaService extends BaseService {
     KcaResourceLogger resourceLogger;
     KcaPacketLogger packetLogger;
     KcaPoiDBAPI poiApiClient;
+    KcaKcrdbAPI kcrdbApiClient;
 
     KcaDeckInfo deckInfoCalc;
     KcaForegroundCheck foregroundCheck;
@@ -300,6 +301,7 @@ public class KcaService extends BaseService {
 
                 // the setting is checked when sending, so turning it on applies without a restart
                 poiApiClient = new KcaPoiDBAPI(handler);
+                kcrdbApiClient = new KcaKcrdbAPI();
 
                 KcaBattle.setHandler(nHandler);
                 KcaApiData.setHandler(nHandler);
@@ -808,6 +810,7 @@ public class KcaService extends BaseService {
             }
 
             if (poiApiClient != null) poiApiClient.setDevFlag(dev_flag);
+            if (kcrdbApiClient != null) kcrdbApiClient.setDevFlag(dev_flag);
 
             if (url.equals(KCA_API_VPN_DATA_ERROR)) { // VPN Data Dump Send
                 String api_url = jsonDataObj.get("uri").getAsString();
@@ -1107,6 +1110,12 @@ public class KcaService extends BaseService {
                     startService(new Intent(getBaseContext(), KcaQuestViewService.class)
                             .setAction(REFRESH_QUESTVIEW_ACTION).putExtra("tab_id", api_tab_id));
                 }
+                if (isKcrdbEnabled() && jsonDataObj != null && jsonDataObj.has("api_data")) {
+                    JsonObject api_data = jsonDataObj.getAsJsonObject("api_data");
+                    if (api_data.has("api_list") && api_data.get("api_list").isJsonArray()) {
+                        kcrdbApiClient.sendQuestList(api_tab_id, api_data.getAsJsonArray("api_list"));
+                    }
+                }
                 sendQuestCompletionInfo();
                 return;
             }
@@ -1125,6 +1134,9 @@ public class KcaService extends BaseService {
                 dbHelper.removeQuest(quest_id);
                 questTracker.removeQuestTrack(quest_id, true);
                 if (quest_id == 212 || quest_id == 218) questTracker.clearApDupFlag();
+                if (isKcrdbEnabled() && jsonDataObj != null && jsonDataObj.has("api_data")) {
+                    kcrdbApiClient.sendQuestItem(request, jsonDataObj.getAsJsonObject("api_data"));
+                }
                 sendQuestCompletionInfo();
                 return;
             }
@@ -2668,6 +2680,10 @@ public class KcaService extends BaseService {
 
     private boolean isPoiDBEnabled() {
         return getBooleanPreferences(getApplicationContext(), PREF_POIDB_API_USE);
+    }
+
+    private boolean isKcrdbEnabled() {
+        return kcrdbApiClient != null && getBooleanPreferences(getApplicationContext(), PREF_KCRDB_API_USE);
     }
 
     private boolean isDropLogEnable() {
