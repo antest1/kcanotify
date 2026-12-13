@@ -152,6 +152,9 @@ public final class KcaConstants {
     public static final String API_REQ_KOUSYOU_GETSHIP = "/api_req_kousyou/getship";
     public static final String API_REQ_KOUSYOU_DESTROYSHIP = "/api_req_kousyou/destroyship";
     public static final String API_REQ_KOUSYOU_REMOEL_SLOT = "/api_req_kousyou/remodel_slot";
+    public static final String API_REQ_KOUSYOU_REMODEL_SLOTLIST = "/api_req_kousyou/remodel_slotlist";
+    public static final String API_REQ_KOUSYOU_REMODEL_SLOTLIST_DETAIL = "/api_req_kousyou/remodel_slotlist_detail";
+    public static final String API_REQ_KOUSYOU_REMODEL_SLOT_RECOVER = "/api_req_kousyou/remodel_slot_recover";
 
     public static final String API_REQ_KOUSYOU_CREATESHIP = "/api_req_kousyou/createship";
     public static final String API_GET_MEMBER_KDOCK = "/api_get_member/kdock";
