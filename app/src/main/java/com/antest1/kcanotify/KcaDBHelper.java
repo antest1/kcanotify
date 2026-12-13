@@ -10,6 +10,7 @@ import android.database.sqlite.SQLiteStatement;
 import android.os.Looper;
 import android.util.Log;
 
+import com.antest1.kcanotify.sniffer.KcaSnifferLog;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -55,6 +56,7 @@ import static com.antest1.kcanotify.KcaConstants.DB_KEY_SHIPIFNO;
 import static com.antest1.kcanotify.KcaConstants.DB_KEY_USEITEMS;
 import static com.antest1.kcanotify.KcaConstants.ERROR_TYPE_DB;
 import static com.antest1.kcanotify.KcaConstants.ERROR_TYPE_VPN;
+import static com.antest1.kcanotify.KcaConstants.KCA_API_RESOURCE_URL;
 import static com.antest1.kcanotify.KcaConstants.KCANOTIFY_QTDB_VERSION;
 import static com.antest1.kcanotify.KcaUtils.getJapanCalendarInstance;
 import static com.antest1.kcanotify.KcaUtils.getJapanSimpleDataFormat;
@@ -269,6 +271,26 @@ public class KcaDBHelper extends SQLiteOpenHelper {
         }
         c.close();
         return log_list;
+    }
+
+    /**
+     * Recent sniffer errors for the diagnostics log: time, version, API path and error only,
+     * through the log filter. Resource URL rows hold text from other apps, so they are left out.
+     */
+    public List<String> getSnifferErrorRows(int limit) {
+        List<String> rows = new ArrayList<>();
+        KcaSnifferLog log = KcaSnifferLog.get();
+        SQLiteDatabase db = this.getReadableDatabase();
+        try (Cursor c = db.rawQuery(KcaUtils.format(
+                "SELECT version, url, error, datetime(timestamp, 'localtime') AS ts FROM %s"
+                        + " WHERE type = ? AND url != ? ORDER BY timestamp DESC LIMIT %d", error_table_name, limit),
+                new String[]{ERROR_TYPE_VPN, KCA_API_RESOURCE_URL})) {
+            while (c.moveToNext()) {
+                rows.add(c.getString(3) + "\t" + c.getString(0) + "\t"
+                        + log.sanitize(c.getString(1)) + "\t" + log.sanitize(c.getString(2)));
+            }
+        }
+        return rows;
     }
 
     public void clearErrorLog() {

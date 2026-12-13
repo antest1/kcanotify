@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sniffer_status_title">スニファーの状態</string>
+    <!-- the main screen chip and the settings entry -->
+    <string name="sniffer_chip_ok">スニファー正常</string>
+    <string name="sniffer_chip_waiting">スニファー待機中</string>
+    <string name="sniffer_chip_problem">スニファーを確認</string>
+    <string name="sniffer_chip_service_off">サービスがオフ</string>
+    <string name="sniffer_setting_title">スニファーの状態を確認</string>
+    <string name="sniffer_setting_desc">ゲームデータが届いているか、届かないときに何をすればよいかを確認します</string>
+
+    <string name="sniffer_v_passive">パッシブモードです。ゲームデータはゲームアプリから送られます。</string>
+    <string name="sniffer_v_revoked">別のVPNアプリが起動したか、VPN接続が解除されたため、スニファーがオフになりました</string>
+    <string name="sniffer_v_mitm_setup">%1$sの準備が解除されました（証明書またはアドオン）</string>
+    <string name="sniffer_v_mitm_stopped">HTTPSキャプチャアドオンが終了したため、スニファーがオフになりました</string>
+    <string name="sniffer_v_mitm_stopped_desc">端末がアドオンを終了させた可能性があります。アドオンのバッテリー最適化を解除すると起きにくくなります。</string>
+    <string name="sniffer_v_mitm_stopped_bind_desc">端末がHTTPSキャプチャアドオンの実行を制限している可能性があります。アドオンアプリを一度開き、バッテリー使用を「制限なし」にしてから、スニファーをもう一度オンにしてください。</string>
+    <string name="sniffer_v_stopped_error">スニファーが予期せず停止しました</string>
+    <string name="sniffer_v_off">スニファーはオフです</string>
+    <string name="sniffer_v_off_last">前回: %1$s（%2$s）</string>
+    <string name="sniffer_v_svc_off">%1$sのサービスがオフのため、ゲームデータを処理できません</string>
+    <string name="sniffer_v_needs_restart">設定を反映するには、スニファーをオフにしてからオンにしてください</string>
+    <string name="sniffer_v_needs_https">ゲームデータを受け取るには「%1$s」をオンにしてください</string>
+    <string name="sniffer_v_prefetch_failed">ゲームサーバーのアドレスを取得できませんでした</string>
+    <string name="sniffer_v_no_server">ゲームを起動するとここに表示されます</string>
+    <string name="sniffer_v_no_server_app">ゲームアプリの通信はありますが、ゲームサーバーへの接続はまだありません</string>
+    <string name="sniffer_v_no_server_app_desc">ゲームに接続してもこのままの場合は、再試行してから下の情報を開発者に送ってください。</string>
+    <string name="sniffer_v_no_data">ゲームデータを受け取れていません（%1$s）</string>
+    <string name="sniffer_v_ok">ゲームデータを正常に受け取っています（最終データ %1$s）</string>
+    <string name="sniffer_v_waiting">ゲームデータを待っています</string>
+    <string name="sniffer_v_idle">現在ゲームの通信はありません。ゲームを起動すると再び届きます。</string>
+    <string name="sniffer_v_idle_last">最終データ: %1$s</string>
+    <string name="sniffer_v_idle_none">まだデータを受け取っていません</string>
+
+    <string name="sniffer_fix_title">解決方法</string>
+    <string name="sniffer_fix_revoked">別のVPNアプリが不要であればオフにしてから、スニファーをもう一度オンにしてください。</string>
+    <string name="sniffer_fix_mitm_setup">%1$sを開き、手順をもう一度完了してください。</string>
+    <string name="sniffer_fix_mitm_stopped">スニファーをもう一度オンにしてください。繰り返す場合はアドオンのバッテリー最適化を解除してください。</string>
+    <string name="sniffer_fix_stopped_error">スニファーをもう一度オンにしてください。繰り返す場合は下の情報を開発者に送ってください。</string>
+    <string name="sniffer_fix_svc_off">サービスをオンにしてください。ゲームを起動中だった場合は、ゲームを再起動してください。</string>
+    <string name="sniffer_fix_no_data">回復しない場合は、下の情報を開発者に送ってください。</string>
+    <string name="sniffer_fix_no_data_mitm">HTTPSエラーが多く発生しています。%1$sを開いて手順を確認してください。</string>
+
+    <string name="sniffer_btn_start">スニファーをオン</string>
+    <string name="sniffer_btn_restart">スニファーを再びオン</string>
+    <string name="sniffer_btn_service">サービスをオン</string>
+    <string name="sniffer_btn_https">HTTPSキャプチャをオン</string>
+    <string name="sniffer_btn_open_addon">アドオンアプリを開く</string>
+    <string name="sniffer_btn_addon_battery">アドオンのバッテリー設定</string>
+    <string name="sniffer_btn_samsung_sleep">スリープさせないアプリ</string>
+    <string name="sniffer_btn_retry">再試行</string>
+    <string name="sniffer_retry_started">ゲームサーバーのアドレスを再取得します</string>
+
+    <string name="sniffer_checks_title">確認項目</string>
+    <string name="sniffer_check_on">スニファーがオン</string>
+    <string name="sniffer_check_on_for">スニファーがオン（%1$s）</string>
+    <string name="sniffer_check_vpn_permission">VPNの権限が許可されている</string>
+    <string name="sniffer_check_service">%1$sのサービスがオン</string>
+    <string name="sniffer_check_https">「%1$s」がオン</string>
+    <string name="sniffer_check_addon">アドオンがインストール済み</string>
+    <string name="sniffer_check_ca">証明書がインストール済み</string>
+    <string name="sniffer_check_ca_unknown">証明書: スニファーをオンにすると確認</string>
+    <string name="sniffer_check_ca_skipped">証明書: スキップ</string>
+    <string name="sniffer_check_addon_connected">アドオンに接続済み</string>
+    <string name="sniffer_check_proxy">アドオンの準備完了</string>
+    <string name="sniffer_check_https_ready">HTTPSキャプチャの準備完了</string>
+    <string name="sniffer_check_servers">ゲームサーバーのアドレスを取得（%1$d/%2$d）</string>
+    <string name="sniffer_check_game_traffic">ゲームの通信を確認</string>
+    <string name="sniffer_check_game_data">ゲームデータを受信（%1$d件・最終 %2$s）</string>
+    <string name="sniffer_check_game_data_none">ゲームデータを受信</string>
+    <string name="sniffer_check_passive">ゲームアプリから受信（%1$d件・最終 %2$s）</string>
+
+    <string name="sniffer_details_show">詳細を表示</string>
+    <string name="sniffer_details_hide">詳細を閉じる</string>
+    <string name="sniffer_flow_title">データの流れ</string>
+    <string name="sniffer_flow_server">ゲームサーバーの検出</string>
+    <string name="sniffer_flow_requests">ゲームのリクエスト</string>
+    <string name="sniffer_flow_responses">ゲームのレスポンス</string>
+    <string name="sniffer_flow_delivered">サービスへ送信</string>
+    <string name="sniffer_flow_undelivered">未送信</string>
+    <string name="sniffer_flow_discarded">未処理</string>
+    <string name="sniffer_flow_addon_errors">アドオンのエラー</string>
+    <string name="sniffer_recent_title">最近の記録</string>
+    <string name="sniffer_recent_session">今回のセッション</string>
+    <string name="sniffer_recent_all">すべて</string>
+    <string name="sniffer_recent_empty">記録はありません</string>
+    <string name="sniffer_menu_clear">ログを消去</string>
+    <string name="sniffer_clear_confirm">この端末のスニファーのログを消去しますか？</string>
+
+    <string name="sniffer_cause_user_toggle">手動でオフ</string>
+    <string name="sniffer_cause_automation">自動化でオフ</string>
+    <string name="sniffer_cause_passive">パッシブモードに変更</string>
+    <string name="sniffer_cause_revoked">別のVPNアプリが起動</string>
+    <string name="sniffer_cause_mitm_stopped">HTTPSキャプチャアドオンが終了</string>
+    <string name="sniffer_cause_mitm_setup">HTTPSキャプチャの準備が解除</string>
+    <string name="sniffer_cause_session_lost">スニファーがオンのままアプリが終了</string>
+    <string name="sniffer_cause_error">予期せず停止</string>
+
+    <string name="sniffer_ev_vpn_started">スニファーをオンにしました</string>
+    <string name="sniffer_ev_vpn_stopped">スニファーをオフにしました</string>
+    <string name="sniffer_ev_vpn_revoked">別のVPNアプリまたはシステムがスニファーをオフにしました</string>
+    <string name="sniffer_ev_vpn_establish_failed">スニファーをオンにできませんでした</string>
+    <string name="sniffer_ev_vpn_handover_failed">スニファーを再接続できませんでした</string>
+    <string name="sniffer_ev_vpn_native_exit">スニファーが内部エラーで停止しました</string>
+    <string name="sniffer_ev_session_lost">前回はスニファーがオンのままアプリが終了しました</string>
+    <string name="sniffer_ev_session_end">スニファーの使用まとめ</string>
+    <string name="sniffer_ev_checkpoint">1時間のまとめ</string>
+    <string name="sniffer_ev_kc_hosts_prefetched">ゲームサーバーのアドレスを取得しました</string>
+    <string name="sniffer_ev_kc_hosts_prefetch_failed">ゲームサーバーのアドレスを取得できませんでした</string>
+    <string name="sniffer_ev_kc_server_seen">ゲームサーバーを検出しました</string>
+    <string name="sniffer_ev_first_api">ゲームデータの受信を始めました</string>
+    <string name="sniffer_ev_no_api_after_server">ゲームのリクエストはありますが、データがサービスに届いていません</string>
+    <string name="sniffer_ev_data_resumed">ゲームデータが再び届いています</string>
+    <string name="sniffer_ev_mitm_connected">HTTPSキャプチャアドオンに接続しました</string>
+    <string name="sniffer_ev_mitm_running">HTTPSキャプチャアドオンの準備ができました</string>
+    <string name="sniffer_ev_mitm_ca_missing">証明書が削除されたため、HTTPSキャプチャを停止しました</string>
+    <string name="sniffer_ev_mitm_bind_failed">HTTPSキャプチャアドオンが見つかりませんでした</string>
+    <string name="sniffer_ev_mitm_start_failed">HTTPSキャプチャアドオンを起動できませんでした</string>
+    <string name="sniffer_ev_mitm_start_timeout">HTTPSキャプチャアドオンが時間内に起動しませんでした</string>
+    <string name="sniffer_ev_mitm_stopped">HTTPSキャプチャアドオンが終了しました</string>
+    <string name="sniffer_ev_mitm_tls_error">ゲームサーバーとのHTTPS接続に失敗しました</string>
+    <string name="sniffer_ev_mitm_error">HTTPSキャプチャアドオンがエラーを報告しました</string>
+    <string name="sniffer_ev_vpn_cmd">スニファーのコマンド</string>
+
+    <!-- the notification of an unexpected stop -->
+    <string name="sniffer_noti_channel">スニファーの状態</string>
+    <string name="sniffer_noti_title">スニファーがオフになりました</string>
+    <string name="sniffer_noti_tap">タップして、もう一度オンにする方法を確認してください。</string>
+    <string name="sniffer_noti_mitm_setup">「%1$s」の準備が外れました（証明書またはアドオン）。</string>
+    <string name="sniffer_noti_mitm_stopped">HTTPSキャプチャのアドオンが終了しました。</string>
+    <string name="sniffer_noti_stopped_error">予期せず停止しました。</string>
+
+    <!-- sending to the developer -->
+    <string name="sniffer_contact_title">問い合わせ用の情報</string>
+    <string name="sniffer_contact_guide">解決しない場合は、この画面をスクリーンショットするか、下のボタンで開発者に送ってください。</string>
+    <string name="sniffer_send">開発者に送る</string>
+    <string name="sniffer_send_privacy">自分で送るときだけ送信され、自動では送信されません。スニファーの動作記録（アプリ・端末の情報、ゲームサーバーの識別名、通信の種類と時刻）が含まれ、ゲームのアカウント情報（トークン）やゲームの内容は含まれません。</string>
+    <string name="sniffer_send_email">開発者にメールを送る（推奨）</string>
+    <string name="sniffer_send_email_desc">診断の要約とログファイルが入ります</string>
+    <string name="sniffer_send_copy">要約をコピー</string>
+    <string name="sniffer_send_copy_desc">問い合わせ先に貼り付け</string>
+    <string name="sniffer_send_share">他のアプリで共有</string>
+    <string name="sniffer_send_share_desc">診断の要約とログファイル</string>
+    <string name="sniffer_send_screenshot">この画面のスクリーンショットを送っても大丈夫です。</string>
+    <string name="sniffer_send_subject">スニファーの問い合わせ</string>
+    <string name="sniffer_send_body">どんな状況か書いてください：</string>
+    <string name="sniffer_send_copied">コピーしました。問い合わせ先に貼り付けてください。</string>
+    <!-- summary item names; values and codes stay in English -->
+    <string name="sniffer_rep_title">スニファーの状態</string>
+    <string name="sniffer_rep_verdict">判定</string>
+    <string name="sniffer_rep_mode">モード</string>
+    <string name="sniffer_rep_game">ゲーム</string>
+    <string name="sniffer_rep_official">公式アプリ</string>
+    <string name="sniffer_rep_other">他のアプリ</string>
+    <string name="sniffer_rep_private_dns">プライベートDNS</string>
+    <string name="sniffer_rep_vpn_permission">VPN権限</string>
+    <string name="sniffer_rep_https">HTTPSキャプチャ</string>
+    <string name="sniffer_rep_service">サービス</string>
+    <string name="sniffer_rep_addon">アドオン</string>
+    <string name="sniffer_rep_connected">接続</string>
+    <string name="sniffer_rep_running">準備</string>
+    <string name="sniffer_rep_page">ページ</string>
+    <string name="sniffer_rep_on_for">オンの時間</string>
+    <string name="sniffer_rep_reloads">再接続</string>
+    <string name="sniffer_rep_last_delivery">最終送信</string>
+    <string name="sniffer_rep_none">なし</string>
+    <string name="sniffer_rep_server">サーバー</string>
+    <string name="sniffer_rep_prefetch">事前登録</string>
+    <string name="sniffer_rep_requests">リクエスト</string>
+    <string name="sniffer_rep_responses">レスポンス</string>
+    <string name="sniffer_rep_delivered">送信</string>
+    <string name="sniffer_rep_undelivered">未送信</string>
+    <string name="sniffer_rep_recent">最近</string>
+    <string name="sniffer_rep_last_stop">前回の停止</string>
+</resources>
