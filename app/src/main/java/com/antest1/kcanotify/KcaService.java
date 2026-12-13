@@ -298,7 +298,8 @@ public class KcaService extends BaseService {
                     stopSelf();
                 }
 
-                if (isPoiDBEnabled()) poiApiClient = new KcaPoiDBAPI(handler);
+                // the setting is checked when sending, so turning it on applies without a restart
+                poiApiClient = new KcaPoiDBAPI(handler);
 
                 KcaBattle.setHandler(nHandler);
                 KcaApiData.setHandler(nHandler);
