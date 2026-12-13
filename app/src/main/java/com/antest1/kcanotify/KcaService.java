@@ -2592,6 +2592,9 @@ public class KcaService extends BaseService {
                         poiApiClient.sendShipDropData(result, world * 10 + map, quest_name,
                                 node, enemy_name, rank, isboss, getAdmiralLevel(), maprank, enemy);
                     }
+                    if (isKcrdbEnabled()) {
+                        kcrdbApiClient.sendEventReward(world, map, maprank, jsonDataObj);
+                    }
                     recordDropLog(jsonDataObj, !KcaApiData.checkUserPortEnough());
                     if (result > 0) {
                         KcaApiData.addShipCountInBattle();
