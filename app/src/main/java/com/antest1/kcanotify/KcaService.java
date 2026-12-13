@@ -791,6 +791,7 @@ public class KcaService extends BaseService {
         final JsonObject jsonDataObj;
         String request = msg.getData().getString("request");
         boolean dev_flag = msg.getData().getBoolean("dev_flag");
+        long response_time = msg.getData().getLong("response_time", -1);
 
         try {
             // failed in KcaHandler: record it like a response that cannot be handled
@@ -810,7 +811,10 @@ public class KcaService extends BaseService {
             }
 
             if (poiApiClient != null) poiApiClient.setDevFlag(dev_flag);
-            if (kcrdbApiClient != null) kcrdbApiClient.setDevFlag(dev_flag);
+            if (kcrdbApiClient != null) {
+                kcrdbApiClient.setDevFlag(dev_flag);
+                kcrdbApiClient.setResponseTime(response_time);
+            }
 
             if (url.equals(KCA_API_VPN_DATA_ERROR)) { // VPN Data Dump Send
                 String api_url = jsonDataObj.get("uri").getAsString();

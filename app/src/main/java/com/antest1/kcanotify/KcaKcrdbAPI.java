@@ -55,6 +55,8 @@ public class KcaKcrdbAPI {
 
     // GotoBrowser data with WebView DevTools on; its responses may have been changed
     private boolean isDevRequestFlag = false;
+    // the server time of the response being handled, or when it was received
+    private long responseTime = -1;
 
     // the quest list last seen, to skip sending the same list again
     private String lastQuestList = null;
@@ -66,6 +68,10 @@ public class KcaKcrdbAPI {
 
     public void setDevFlag(boolean dev_flag) {
         isDevRequestFlag = dev_flag;
+    }
+
+    public void setResponseTime(long time) {
+        responseTime = time;
     }
 
     public void sendQuestList(int tabId, JsonArray apiList) {
@@ -266,8 +272,9 @@ public class KcaKcrdbAPI {
         return calendar.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY;
     }
 
-    private static int getJstDay() {
-        return getJstDay(System.currentTimeMillis());
+    // the server time when known, so a wrong device clock does not shift the day
+    private int getJstDay() {
+        return getJstDay(responseTime > 0 ? responseTime : System.currentTimeMillis());
     }
 
     private void post(String path, JsonObject body) {
