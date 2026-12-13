@@ -242,6 +242,8 @@
     <string name="setting_menu_stat_desc_kcaqsync_pass_emtpy">Será activado después de poner una contraseña.</string>
     <string name="setting_menu_stat_desc_kcaqsync_pass">Advertencia: nunca usar tu contraseña real de DMM!</string>
     <string name="setting_menu_stat_title_poidb">Enviar estadísticas a poi-statistics</string>
+    <string name="setting_menu_stat_title_kcrdb">Enviar datos del juego a KCRDB</string>
+    <string name="setting_menu_stat_desc_kcrdb">Misiones, mejoras de Akashi y recompensas de evento\nhttps://kcrdb.hitomaru.dev/</string>
 
     <string name="setting_menu_app_head">Información de Aplicación</string>
     <string name="setting_menu_app_title_current">Versión Actual</string>
