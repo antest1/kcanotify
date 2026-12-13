@@ -30,7 +30,7 @@ import java.util.Locale;
 import static com.antest1.kcanotify.KcaUtils.getId;
 
 /**
- * Query state and business logic for {@link com.antest1.kcanotify.DropLogActivity}.
+ * Query state and business logic for {@link com.antest1.kcanotify.activity.DropLogActivity}.
  */
 public class DropLogViewModel extends AndroidViewModel {
     public static final long DAY_MILLISECOND = 86400000;
@@ -153,7 +153,11 @@ public class DropLogViewModel extends AndroidViewModel {
             mapEnabled = false;
         } else {
             currentWorld = Integer.parseInt(value);
+            currentMap = 0;
+            currentNode = 0;
             conditionData.addProperty("world", currentWorld);
+            conditionData.remove("map");
+            conditionData.remove("node");
             mapList = dropLogger.getMapList(currentWorld);
             mapEnabled = true;
         }
@@ -176,7 +180,9 @@ public class DropLogViewModel extends AndroidViewModel {
             nodeEnabled = false;
         } else {
             currentMap = Integer.parseInt(value);
+            currentNode = 0;
             conditionData.addProperty("map", currentMap);
+            conditionData.remove("node");
             nodeList = dropLogger.getNodeList(currentWorld, currentMap);
             nodeEnabled = true;
         }
@@ -194,16 +200,8 @@ public class DropLogViewModel extends AndroidViewModel {
         }
     }
 
-    public void updateRankFlag(int viewId, boolean checked) {
-        if (viewId == R.id.droplog_rank_s) {
-            rankFlag = rank_bitop(rankFlag, RANK_S, checked);
-        } else if (viewId == R.id.droplog_rank_a) {
-            rankFlag = rank_bitop(rankFlag, RANK_A, checked);
-        } else if (viewId == R.id.droplog_rank_b) {
-            rankFlag = rank_bitop(rankFlag, RANK_B, checked);
-        } else if (viewId == R.id.droplog_rank_x) {
-            rankFlag = rank_bitop(rankFlag, RANK_C | RANK_D | RANK_E, checked);
-        }
+    public void setRankFlag(int rankBit, boolean checked) {
+        rankFlag = rank_bitop(rankFlag, rankBit, checked);
         setConditionData("rank", convertRankFlagToText(rankFlag));
     }
 
@@ -233,6 +231,31 @@ public class DropLogViewModel extends AndroidViewModel {
             e.printStackTrace();
         }
         return null;
+    }
+
+    /**
+     * Applies a start/end date range atomically.
+     *
+     * @return {@code true} when the range is valid and applied.
+     */
+    public boolean applyDateRange(
+            int startYear, int startMonthOfYear, int startDayOfMonth,
+            int endYear, int endMonthOfYear, int endDayOfMonth) {
+        String startStr = KcaUtils.format("%02d-%02d-%04d", startMonthOfYear + 1, startDayOfMonth, startYear);
+        String endStr = KcaUtils.format("%02d-%02d-%04d", endMonthOfYear + 1, endDayOfMonth, endYear);
+        try {
+            SimpleDateFormat dateFormat = new SimpleDateFormat("MM-dd-yyyy", Locale.US);
+            long startTs = dateFormat.parse(startStr).getTime();
+            long endTs = dateFormat.parse(endStr).getTime() + (DAY_MILLISECOND - 1);
+            if (startTs <= endTs) {
+                conditionData.addProperty("startdate", startTs);
+                conditionData.addProperty("enddate", endTs);
+                return true;
+            }
+        } catch (ParseException e) {
+            e.printStackTrace();
+        }
+        return false;
     }
 
     public List<JsonObject> getDropLog() {

@@ -11,13 +11,9 @@ import com.google.gson.JsonObject;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
-
-import static com.antest1.kcanotify.R.id.ship_id;
 
 public class KcaResourceLogger extends SQLiteOpenHelper {
     private static final String resourcelog_db_name = "resourcelogger_db";
@@ -158,7 +154,7 @@ public class KcaResourceLogger extends SQLiteOpenHelper {
     }
 
 
-    public void clearResoureLog() {
+    public void clearResourceLog() {
         SQLiteDatabase db = this.getWritableDatabase();
         db.delete(resourcelog_table_name, null, null);
     }

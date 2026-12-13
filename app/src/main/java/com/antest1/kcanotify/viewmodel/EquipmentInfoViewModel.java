@@ -33,8 +33,8 @@ import static com.antest1.kcanotify.KcaConstants.PREF_EQUIPINFO_FILTCOND;
 import static com.antest1.kcanotify.KcaUtils.getStringPreferences;
 
 /**
- * Business logic for {@link com.antest1.kcanotify.EquipmentInfoActivity} and its adapter: loading
- * the owned-equipment index, filtering/sorting the list and computing the summary totals.
+ * Business logic for {@link com.antest1.kcanotify.activity.EquipmentInfoActivity} and its list:
+ * loading the owned-equipment index, filtering/sorting the list and computing the summary totals.
  */
 public class EquipmentInfoViewModel extends AndroidViewModel {
     private final KcaDBHelper dbHelper;
