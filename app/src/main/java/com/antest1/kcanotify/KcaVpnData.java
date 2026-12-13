@@ -150,6 +150,7 @@ public class KcaVpnData {
 
                     String contentType = "(none)";
                     boolean isGzipped = false;
+                    long serverTime = -1;
                     for (String line : responseHeaders) {
                         String lineLower = line.toLowerCase();
                         if (lineLower.startsWith("content-type")) {
@@ -157,6 +158,9 @@ public class KcaVpnData {
                         }
                         if (lineLower.startsWith("content-encoding")) {
                             isGzipped = lineLower.contains("gzip");
+                        }
+                        if (lineLower.startsWith("date:")) {
+                            serverTime = KcaUtils.parseHttpDate(line.substring("date:".length()));
                         }
                     }
 
@@ -177,7 +181,7 @@ public class KcaVpnData {
 
                         if (checkKcVersion(requestUri) || checkKcApi(requestUri)) {
                             KcaHandler k = new KcaHandler(
-                                    handler, requestUri, requestBody, responseBody, false);
+                                    handler, requestUri, requestBody, responseBody, false).withServerTime(serverTime);
                             executorService.execute(k);
                             requestUriMap.remove(tstamp);
                             requestDataMap.remove(tstamp);

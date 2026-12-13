@@ -51,7 +51,11 @@ public class KcaReceiver extends BroadcastReceiver {
                     byte[] response = bundle.getByteArray("response");
                     boolean use_devtools = bundle.getBoolean("use_devtools", true);
                     boolean gzipped = bundle.getBoolean("gzipped", false);
-                    KcaHandler k = new KcaHandler(handler, url, request, response, use_devtools, gzipped);
+                    // the Date header of the response, from GotoBrowser versions that send it;
+                    // older versions fall back to the time it was received
+                    long serverTime = KcaUtils.parseHttpDate(bundle.getString("server_date", null));
+                    KcaHandler k = new KcaHandler(handler, url, request, response, use_devtools, gzipped)
+                            .withServerTime(serverTime);
                     executorService.execute(k);
                 }
             }

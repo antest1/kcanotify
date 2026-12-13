@@ -491,6 +491,19 @@ public class KcaUtils {
     // count-up timers stop at 99:59:59 so the hours keep two digits; nobody leaves the game longer than that
     public static final int MAX_ELAPSED_TIME_SECOND = 99 * 3600 + 59 * 60 + 59;
 
+    // an HTTP Date header (RFC 1123), e.g. "Sun, 13 Dec 2026 05:06:20 GMT"; -1 when it cannot be read
+    public static long parseHttpDate(String value) {
+        if (value == null) return -1;
+        try {
+            SimpleDateFormat format = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US);
+            format.setTimeZone(TimeZone.getTimeZone("GMT"));
+            Date date = format.parse(value.trim());
+            return date != null ? date.getTime() : -1;
+        } catch (ParseException e) {
+            return -1;
+        }
+    }
+
     public static String getElapsedTimeStr(int elapsed_time) {
         return getTimeStr(Math.min(elapsed_time, MAX_ELAPSED_TIME_SECOND));
     }
