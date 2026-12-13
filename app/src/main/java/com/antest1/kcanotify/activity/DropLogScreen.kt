@@ -1,13 +1,17 @@
 package com.antest1.kcanotify.activity
 
-import android.app.DatePickerDialog
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -15,17 +19,33 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,15 +55,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,10 +72,9 @@ import com.antest1.kcanotify.KcaDropLogger
 import com.antest1.kcanotify.KcaUtils
 import com.antest1.kcanotify.R
 import com.antest1.kcanotify.ui.component.KcaAutoSizeText
-import com.antest1.kcanotify.ui.component.KcaButton
-import com.antest1.kcanotify.ui.component.KcaCheckBox
+import com.antest1.kcanotify.ui.component.KcaChip
 import com.antest1.kcanotify.ui.component.KcaScreen
-import com.antest1.kcanotify.ui.component.KcaSpinner
+import com.antest1.kcanotify.ui.theme.KcaColors
 import com.antest1.kcanotify.ui.theme.asTextSize
 import com.antest1.kcanotify.viewmodel.DropLogViewModel
 import com.google.gson.JsonObject
@@ -66,6 +85,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 private const val COLUMN_HEADER_HEIGHT = 26
 
@@ -101,6 +121,7 @@ fun DropLogScreen(
 
     var startDateText by remember { mutableStateOf(viewModel.startDateText) }
     var endDateText by remember { mutableStateOf(viewModel.endDateText) }
+    var dateRangePickerVisible by remember { mutableStateOf(false) }
 
     var rowItems by remember { mutableStateOf(emptyList<JsonObject>()) }
     var isExporting by remember { mutableStateOf(false) }
@@ -109,27 +130,6 @@ fun DropLogScreen(
         rowItems = viewModel.dropLog.toList()
         // `listview.setAdapter(adapter)` scrolled the ListView back to the top.
         scope.launch { listState.scrollToItem(0) }
-    }
-
-    fun showDatePicker(isStart: Boolean) {
-        val listener = DatePickerDialog.OnDateSetListener { _, year, monthOfYear, dayOfMonth ->
-            val timestamp = viewModel.applyDateSelection(isStart, year, monthOfYear, dayOfMonth)
-            if (timestamp != null) {
-                val text = DropLogViewModel.convertMillsToDate(timestamp)
-                if (isStart) startDateText = text else endDateText = text
-            }
-        }
-        var currentTime = KcaUtils.getCurrentDateTimestamp(System.currentTimeMillis())
-        if (!isStart) currentTime += DropLogViewModel.DAY_MILLISECOND - 1
-        val calendar = Calendar.getInstance()
-        calendar.time = Date(currentTime)
-        DatePickerDialog(
-            context,
-            listener,
-            calendar.get(Calendar.YEAR),
-            calendar.get(Calendar.MONTH),
-            calendar.get(Calendar.DAY_OF_MONTH),
-        ).show()
     }
 
     fun exportCsv() {
@@ -224,19 +224,13 @@ fun DropLogScreen(
                     mapEnabled = mapEnabled,
                     nodeEnabled = nodeEnabled,
                     boss = boss,
-                    desc = desc,
                     rankS = rankS,
                     rankA = rankA,
                     rankB = rankB,
                     rankX = rankX,
                     startDateText = startDateText,
                     endDateText = endDateText,
-                    onStartDateClick = { showDatePicker(true) },
-                    onEndDateClick = { showDatePicker(false) },
-                    onDescChange = { checked ->
-                        desc = checked
-                        viewModel.setConditionData("isdesc", if (checked) 1 else 0)
-                    },
+                    onDateRangeClick = { dateRangePickerVisible = true },
                     onBossChange = { checked ->
                         boss = checked
                         viewModel.setConditionData("isboss", if (checked) 1 else 0)
@@ -298,28 +292,59 @@ fun DropLogScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     text = countText,
                     color = countColor,
-                    fontSize = 16.dp.asTextSize(),
+                    fontSize = 14.dp.asTextSize(),
+                    fontWeight = FontWeight.Medium,
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                Icon(
-                    painter = painterResource(
-                        if (filterVisible) R.drawable.ic_arrow_up else R.drawable.ic_arrow_down
-                    ),
-                    contentDescription = null,
-                    tint = colorResource(R.color.black),
+                Row(
                     modifier = Modifier
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = { filterVisible = !filterVisible },
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable {
+                            desc = !desc
+                            viewModel.setConditionData("isdesc", if (desc) 1 else 0)
+                            performSearch()
+                        }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (desc) R.drawable.ic_arrow_down else R.drawable.ic_arrow_up
                         ),
-                )
+                        contentDescription = null,
+                        tint = MutedLabelColor,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = stringResource(
+                            if (desc) R.string.droplog_sort_desc else R.string.droplog_sort_asc
+                        ),
+                        color = MutedLabelColor,
+                        fontSize = 13.dp.asTextSize(),
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+                IconButton(
+                    onClick = { filterVisible = !filterVisible },
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (filterVisible) R.drawable.ic_arrow_up else R.drawable.ic_arrow_down
+                        ),
+                        contentDescription = null,
+                        tint = MutedLabelColor,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
 
             ColumnHeader()
@@ -336,13 +361,50 @@ fun DropLogScreen(
                 }
             }
         }
+
+        if (dateRangePickerVisible) {
+            DropLogDateRangeDialog(
+                initialStartDateText = startDateText,
+                initialEndDateText = endDateText,
+                onDismiss = { dateRangePickerVisible = false },
+                onConfirm = { startUtcMillis, endUtcMillis ->
+                    val startCal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+                        timeInMillis = startUtcMillis
+                    }
+                    val endCal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+                        timeInMillis = endUtcMillis
+                    }
+                    val ok = viewModel.applyDateRange(
+                        startCal.get(Calendar.YEAR),
+                        startCal.get(Calendar.MONTH),
+                        startCal.get(Calendar.DAY_OF_MONTH),
+                        endCal.get(Calendar.YEAR),
+                        endCal.get(Calendar.MONTH),
+                        endCal.get(Calendar.DAY_OF_MONTH),
+                    )
+                    if (ok) {
+                        startDateText = viewModel.startDateText
+                        endDateText = viewModel.endDateText
+                    }
+                    dateRangePickerVisible = false
+                },
+            )
+        }
     }
 }
 
 // ---------------------------------------------------------------------------------------------
-// Filter panel
+// Material 3 filter card & date range picker
 // ---------------------------------------------------------------------------------------------
 
+private val CardShape = RoundedCornerShape(12.dp)
+private val DateBarShape = RoundedCornerShape(8.dp)
+private val PillShape = RoundedCornerShape(18.dp)
+private val CardSurfaceColor = Color(0xFFF4F5F8)
+private val SubtleBorderColor = Color(0xFFD5D7DE)
+private val MutedLabelColor = Color(0xFF49454F)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FilterPanel(
     worldItems: List<String>,
@@ -356,16 +418,13 @@ private fun FilterPanel(
     mapEnabled: Boolean,
     nodeEnabled: Boolean,
     boss: Boolean,
-    desc: Boolean,
     rankS: Boolean,
     rankA: Boolean,
     rankB: Boolean,
     rankX: Boolean,
     startDateText: String,
     endDateText: String,
-    onStartDateClick: () -> Unit,
-    onEndDateClick: () -> Unit,
-    onDescChange: (Boolean) -> Unit,
+    onDateRangeClick: () -> Unit,
     onBossChange: (Boolean) -> Unit,
     onRankSChange: (Boolean) -> Unit,
     onRankAChange: (Boolean) -> Unit,
@@ -377,196 +436,382 @@ private fun FilterPanel(
     onMaprankSelected: (Int) -> Unit,
     onSearch: () -> Unit,
 ) {
-    Column(
+    val accent = colorResource(R.color.colorAccent)
+
+    Surface(
+        shape = CardShape,
+        color = CardSurfaceColor,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 4.dp, end = 4.dp, bottom = 2.dp)
-            .background(colorResource(R.color.colorPanelBack)),
+            .padding(horizontal = 4.dp, vertical = 2.dp),
     ) {
-        // Date row.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
-                text = stringResource(R.string.droplog_label_date),
-                color = colorResource(R.color.black),
-                fontSize = 18.dp.asTextSize(),
-                modifier = Modifier.padding(end = 5.dp, top = 4.dp, bottom = 4.dp, start = 4.dp),
-            )
-            Text(
-                text = startDateText,
-                fontSize = 16.dp.asTextSize(),
+            // Row 1: Unified M3 Date Range bar (opens Material 3 DateRangePicker)
+            Surface(
+                shape = DateBarShape,
+                color = Color.White,
+                border = BorderStroke(1.dp, SubtleBorderColor),
                 modifier = Modifier
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onStartDateClick,
-                    )
-                    .padding(4.dp),
-            )
-            Text(
-                text = "~",
-                fontSize = 14.sp,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-            Text(
-                text = endDateText,
-                fontSize = 16.dp.asTextSize(),
-                modifier = Modifier
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onEndDateClick,
-                    )
-                    .padding(4.dp),
-            )
-            ScaledCheckBox(
-                text = stringResource(
-                    if (desc) R.string.droplog_sort_desc else R.string.droplog_sort_asc
-                ),
-                checked = desc,
-                onCheckedChange = onDescChange,
-                modifier = Modifier.padding(start = 4.dp),
-                translationX = (-5).dp,
-            )
-        }
-
-        // Area row.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.droplog_label_area),
-                color = colorResource(R.color.black),
-                fontSize = 18.dp.asTextSize(),
-                modifier = Modifier.padding(end = 5.dp, top = 4.dp, bottom = 4.dp, start = 4.dp),
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    KcaSpinner(
-                        items = worldItems,
-                        selectedIndex = worldIndex,
-                        onSelected = onWorldSelected,
-                        modifier = Modifier.weight(2f),
-                    )
-                    KcaSpinner(
-                        items = mapItems,
-                        selectedIndex = mapIndex,
-                        onSelected = onMapSelected,
-                        modifier = Modifier.weight(2f),
-                        enabled = mapEnabled,
-                    )
-                    KcaSpinner(
-                        items = nodeItems,
-                        selectedIndex = nodeIndex,
-                        onSelected = onNodeSelected,
-                        modifier = Modifier.weight(3f),
-                        enabled = nodeEnabled,
-                    )
-                }
+                    .fillMaxWidth()
+                    .height(38.dp)
+                    .clip(DateBarShape)
+                    .clickable(onClick = onDateRangeClick),
+            ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ScaledCheckBox(
-                        text = stringResource(R.string.droplog_label_isboss),
-                        checked = boss,
-                        onCheckedChange = onBossChange,
-                        translationX = (-5).dp,
+                    Icon(
+                        imageVector = Icons.Filled.DateRange,
+                        contentDescription = null,
+                        tint = MutedLabelColor,
+                        modifier = Modifier.size(18.dp),
                     )
                     Row(
                         modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
                     ) {
                         Text(
-                            text = stringResource(R.string.droplog_label_level),
+                            text = startDateText,
                             color = colorResource(R.color.black),
-                            fontSize = 14.dp.asTextSize(),
-                            textAlign = TextAlign.End,
-                            modifier = Modifier.weight(1f),
+                            fontSize = 13.dp.asTextSize(),
+                            fontWeight = FontWeight.Medium,
                         )
-                        KcaSpinner(
-                            items = maprankItems,
-                            selectedIndex = maprankIndex,
-                            onSelected = onMaprankSelected,
-                            modifier = Modifier.weight(1f),
+                        Text(
+                            text = "  \u2192  ",
+                            color = MutedLabelColor,
+                            fontSize = 13.dp.asTextSize(),
+                        )
+                        Text(
+                            text = endDateText,
+                            color = colorResource(R.color.black),
+                            fontSize = 13.dp.asTextSize(),
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(18.dp))
+                }
+            }
+
+            // Row 2: Borderless inline selectors (Area, Difficulty) + single Boss toggle chip
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    InlineDropdown(
+                        items = worldItems,
+                        selectedIndex = worldIndex,
+                        prefix = "${stringResource(R.string.droplog_label_area)}:",
+                        onSelected = onWorldSelected,
+                    )
+                    if (mapEnabled) {
+                        Text(
+                            text = "-",
+                            color = MutedLabelColor,
+                            fontSize = 13.dp.asTextSize(),
+                        )
+                        InlineDropdown(
+                            items = mapItems,
+                            selectedIndex = mapIndex,
+                            onSelected = onMapSelected,
+                        )
+                    }
+                    if (nodeEnabled) {
+                        Text(
+                            text = "-",
+                            color = MutedLabelColor,
+                            fontSize = 13.dp.asTextSize(),
+                        )
+                        InlineDropdown(
+                            items = nodeItems,
+                            selectedIndex = nodeIndex,
+                            onSelected = onNodeSelected,
                         )
                     }
                 }
+
+                InlineDropdown(
+                    items = maprankItems,
+                    selectedIndex = maprankIndex,
+                    prefix = "${stringResource(R.string.droplog_label_level)}:",
+                    onSelected = onMaprankSelected,
+                )
+
+                KcaChip(
+                    text = stringResource(R.string.droplog_label_isboss),
+                    onClick = { onBossChange(!boss) },
+                    containerColor = if (boss) accent else Color.White,
+                    contentColor = if (boss) Color.White else colorResource(R.color.colorBtnText),
+                    border = BorderStroke(1.dp, if (boss) accent else SubtleBorderColor),
+                    textSize = 13.dp.asTextSize(),
+                    height = 30.dp,
+                    icon = if (boss) {
+                        {
+                            Icon(
+                                imageVector = Icons.Filled.Done,
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp),
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                )
+            }
+
+            // Row 3: Connected M3 multi-choice segmented rank bar + pill Search CTA
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                RankSegmentedBar(
+                    rankS = rankS,
+                    rankA = rankA,
+                    rankB = rankB,
+                    rankX = rankX,
+                    accent = accent,
+                    onRankSChange = onRankSChange,
+                    onRankAChange = onRankAChange,
+                    onRankBChange = onRankBChange,
+                    onRankXChange = onRankXChange,
+                    modifier = Modifier.weight(1f),
+                )
+
+                Button(
+                    onClick = onSearch,
+                    shape = PillShape,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accent,
+                        contentColor = Color.White,
+                    ),
+                    modifier = Modifier.height(36.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.droplog_search),
+                        fontSize = 13.dp.asTextSize(),
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                    )
+                }
             }
         }
+    }
+}
 
-        // Search row: rank checkboxes at the start, the button at the end.
+@Composable
+private fun InlineDropdown(
+    items: List<String>,
+    selectedIndex: Int,
+    onSelected: (Int) -> Unit,
+    prefix: String? = null,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val displayText = items.getOrNull(selectedIndex) ?: "*"
+    val accent = colorResource(R.color.colorAccent)
+
+    Box {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top,
+            modifier = Modifier
+                .height(30.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .clickable(enabled = items.isNotEmpty()) { expanded = true }
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(modifier = Modifier.weight(1f)) {
-                ScaledCheckBox(
-                    text = "S",
-                    checked = rankS,
-                    onCheckedChange = onRankSChange,
-                )
-                ScaledCheckBox(
-                    text = "A",
-                    checked = rankA,
-                    onCheckedChange = onRankAChange,
-                )
-                ScaledCheckBox(
-                    text = "B",
-                    checked = rankB,
-                    onCheckedChange = onRankBChange,
-                )
-                ScaledCheckBox(
-                    text = "C/D/E",
-                    checked = rankX,
-                    onCheckedChange = onRankXChange,
-                    translationX = (-5).dp,
+            if (!prefix.isNullOrEmpty()) {
+                Text(
+                    text = prefix,
+                    color = MutedLabelColor,
+                    fontSize = 13.dp.asTextSize(),
+                    modifier = Modifier.padding(end = 4.dp),
                 )
             }
-            KcaButton(
-                text = stringResource(R.string.droplog_search),
-                onClick = onSearch,
-                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 2.dp),
-                textSize = 16.dp.asTextSize(),
+            Text(
+                text = displayText,
+                color = colorResource(R.color.black),
+                fontSize = 13.dp.asTextSize(),
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Icon(
+                imageVector = Icons.Filled.ArrowDropDown,
+                contentDescription = null,
+                tint = MutedLabelColor,
+                modifier = Modifier.size(18.dp),
             )
         }
 
-        // `imageView9`: an ImageView without a src, only its 2dp padded grey background shows.
-        Box(
+        if (expanded) {
+            DropdownMenu(
+                expanded = true,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier.heightIn(max = 300.dp),
+            ) {
+                items.forEachIndexed { index, label ->
+                    val isSelected = index == selectedIndex
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = label,
+                                color = if (isSelected) accent else colorResource(R.color.black),
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            )
+                        },
+                        trailingIcon = if (isSelected) {
+                            {
+                                Icon(
+                                    imageVector = Icons.Filled.Done,
+                                    contentDescription = null,
+                                    tint = accent,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        onClick = {
+                            expanded = false
+                            onSelected(index)
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RankSegmentedBar(
+    rankS: Boolean,
+    rankA: Boolean,
+    rankB: Boolean,
+    rankX: Boolean,
+    accent: Color,
+    onRankSChange: (Boolean) -> Unit,
+    onRankAChange: (Boolean) -> Unit,
+    onRankBChange: (Boolean) -> Unit,
+    onRankXChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val segments = listOf(
+        Triple("S", rankS, 1f) to { onRankSChange(!rankS) },
+        Triple("A", rankA, 1f) to { onRankAChange(!rankA) },
+        Triple("B", rankB, 1f) to { onRankBChange(!rankB) },
+        Triple("C/D/E", rankX, 1.7f) to { onRankXChange(!rankX) },
+    )
+
+    Row(
+        modifier = modifier
+            .height(36.dp)
+            .clip(PillShape)
+            .border(1.dp, SubtleBorderColor, PillShape),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        segments.forEachIndexed { index, (meta, onClick) ->
+            val (label, selected, weight) = meta
+            if (index > 0) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .width(1.dp)
+                        .background(SubtleBorderColor),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .weight(weight)
+                    .fillMaxHeight()
+                    .background(if (selected) accent else Color.White)
+                    .clickable(onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label,
+                    color = if (selected) Color.White else MutedLabelColor,
+                    fontSize = 13.dp.asTextSize(),
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DropLogDateRangeDialog(
+    initialStartDateText: String,
+    initialEndDateText: String,
+    onDismiss: () -> Unit,
+    onConfirm: (startUtcMillis: Long, endUtcMillis: Long) -> Unit,
+) {
+    val initialStartUtc = remember(initialStartDateText) { parseDateTextToUtcMillis(initialStartDateText) }
+    val initialEndUtc = remember(initialEndDateText) { parseDateTextToUtcMillis(initialEndDateText) }
+    val pickerState = rememberDateRangePickerState(
+        initialSelectedStartDateMillis = initialStartUtc,
+        initialSelectedEndDateMillis = initialEndUtc,
+    )
+
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                enabled = pickerState.selectedStartDateMillis != null,
+                onClick = {
+                    val start = pickerState.selectedStartDateMillis ?: return@TextButton
+                    val end = pickerState.selectedEndDateMillis ?: start
+                    onConfirm(start, end)
+                },
+            ) {
+                Text(text = stringResource(R.string.dialog_ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.dialog_cancel))
+            }
+        },
+    ) {
+        DateRangePicker(
+            state = pickerState,
+            title = null,
+            showModeToggle = false,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 4.dp)
-                .alpha(0.5f)
-                .height(2.dp)
-                .background(colorResource(R.color.grey)),
+                .heightIn(max = 460.dp)
+                .padding(top = 12.dp),
         )
     }
 }
 
-/**
- * `CheckBox` with the XML `scaleX/Y = 0.75` and an optional horizontal translation.
- */
-@Composable
-private fun ScaledCheckBox(
-    text: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    translationX: Dp = 0.dp,
-) {
-    KcaCheckBox(
-        text = text,
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        modifier = modifier.graphicsLayer {
-            scaleX = 0.75f
-            scaleY = 0.75f
-            this.translationX = translationX.toPx()
-        },
-    )
+private fun parseDateTextToUtcMillis(dateText: String): Long? {
+    return try {
+        val sdf = SimpleDateFormat("yyyy/MM/dd", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+        sdf.parse(dateText)?.time
+    } catch (_: Exception) {
+        null
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

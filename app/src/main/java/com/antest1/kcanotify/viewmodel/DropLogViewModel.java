@@ -233,6 +233,31 @@ public class DropLogViewModel extends AndroidViewModel {
         return null;
     }
 
+    /**
+     * Applies a start/end date range atomically.
+     *
+     * @return {@code true} when the range is valid and applied.
+     */
+    public boolean applyDateRange(
+            int startYear, int startMonthOfYear, int startDayOfMonth,
+            int endYear, int endMonthOfYear, int endDayOfMonth) {
+        String startStr = KcaUtils.format("%02d-%02d-%04d", startMonthOfYear + 1, startDayOfMonth, startYear);
+        String endStr = KcaUtils.format("%02d-%02d-%04d", endMonthOfYear + 1, endDayOfMonth, endYear);
+        try {
+            SimpleDateFormat dateFormat = new SimpleDateFormat("MM-dd-yyyy", Locale.US);
+            long startTs = dateFormat.parse(startStr).getTime();
+            long endTs = dateFormat.parse(endStr).getTime() + (DAY_MILLISECOND - 1);
+            if (startTs <= endTs) {
+                conditionData.addProperty("startdate", startTs);
+                conditionData.addProperty("enddate", endTs);
+                return true;
+            }
+        } catch (ParseException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
     public List<JsonObject> getDropLog() {
         return dropLogger.getDropLogWithCondition(conditionData);
     }
