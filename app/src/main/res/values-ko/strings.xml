@@ -242,6 +242,8 @@
     <string name="setting_menu_stat_desc_kcaqsync_pass_emtpy">비밀번호가 설정된 이후 활성화됩니다.</string>
     <string name="setting_menu_stat_desc_kcaqsync_pass">경고: 절대로 DMM 등에서 사용하는 비밀번호를 입력하지 마세요!</string>
     <string name="setting_menu_stat_title_poidb">poi-statistics(뽀이DB)에 데이터 전송</string>
+    <string name="setting_menu_stat_title_kcrdb">KCRDB에 데이터 전송</string>
+    <string name="setting_menu_stat_desc_kcrdb">임무, 개수 공창, 이벤트 보상\nhttps://kcrdb.hitomaru.dev/</string>
 
     <string name="setting_menu_app_head">어플리케이션 정보</string>
     <string name="setting_menu_app_title_current">현재 어플리케이션 버전</string>

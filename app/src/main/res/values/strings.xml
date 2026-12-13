@@ -314,6 +314,8 @@ https://github.com/antest1/kcanotify/blob/master/app/src/main/res/values/strings
     <string name="setting_menu_stat_desc_kcaqsync_pass">WARNING: Never enter your real password used in DMM!</string>
     <string name="setting_menu_stat_title_poidb">Send game statistics to poi-statistics</string>
     <string name="setting_menu_stat_desc_poidb" translatable="false">https://db.kcwiki.org/</string>
+    <string name="setting_menu_stat_title_kcrdb">Send game data to KCRDB</string>
+    <string name="setting_menu_stat_desc_kcrdb">Quests, Akashi improvements and event rewards\nhttps://kcrdb.hitomaru.dev/</string>
 
     <string name="setting_menu_app_head">Application Information</string>
     <string name="setting_menu_app_title_current">Current Version</string>

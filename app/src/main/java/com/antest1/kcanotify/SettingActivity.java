@@ -61,6 +61,7 @@ public class SettingActivity extends BaseActivity implements MainPreferenceFragm
             case PREF_KCA_SEEK_CN:
                 return String.valueOf(SEEK_33CN1);
             case PREF_POIDB_API_USE:
+            case PREF_KCRDB_API_USE:
             case PREF_KCAQSYNC_USE:
             case PREF_AKASHI_STAR_CHECKED:
             case PREF_KCA_SET_PRIORITY:
