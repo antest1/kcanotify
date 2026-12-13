@@ -39,6 +39,8 @@ public class KcaHandler implements Runnable {
     byte[] responseBytes;
     boolean useDevTools;
     boolean gzipped;
+    // when the response was received; the server time (Date header) instead when the source has it
+    long responseTime = System.currentTimeMillis();
 
     public KcaHandler(Handler h, String u, byte[] b1, byte[] b2, boolean ud) {
         this(h, u, b1, b2, ud, false);
@@ -51,6 +53,11 @@ public class KcaHandler implements Runnable {
         responseBytes = b2;
         useDevTools = ud;
         gzipped = gz;
+    }
+
+    public KcaHandler withServerTime(long time) {
+        if (time > 0) responseTime = time;
+        return this;
     }
 
     // where the JSON of a response starts: game API responses begin with "svdata="
@@ -96,6 +103,7 @@ public class KcaHandler implements Runnable {
         bundle.putString("request", reqData);
         bundle.putByteArray("data", responseBytes);
         bundle.putBoolean("dev_flag", useDevTools);
+        bundle.putLong("response_time", responseTime);
         msg.setData(bundle);
 
         handler.sendMessage(msg);
