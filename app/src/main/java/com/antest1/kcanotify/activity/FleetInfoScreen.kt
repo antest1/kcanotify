@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,6 +77,8 @@ fun FleetInfoScreen(
 ) {
     val context = LocalContext.current
     val isPortrait = orientation == Configuration.ORIENTATION_PORTRAIT
+    // The fleet dialog can stay open across a rotation: its callback reads the current value.
+    val currentIsPortrait by rememberUpdatedState(isPortrait)
     val scope = rememberCoroutineScope()
     val vibrator = remember(context) { KcaUtils.getVibrator(context) }
 
@@ -133,7 +136,7 @@ fun FleetInfoScreen(
                     onSelectFleet = {
                         showFleetDialog(context) { fleetIndex ->
                             viewModel.currentFleet = fleetIndex
-                            loadFleet(isPortrait)
+                            loadFleet(currentIsPortrait)
                         }
                     },
                 )
