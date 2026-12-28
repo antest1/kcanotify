@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -74,8 +75,10 @@ fun AkashiScreen(
 
     val calendar = KcaUtils.getJapanCalendarInstance()
     val initialDay = calendar.get(Calendar.DAY_OF_WEEK) - 1
-    var currentDay by remember { mutableIntStateOf(initialDay) }
-    var isSafeChecked by remember { mutableStateOf(false) }
+    // The picked day and the Normal/GTD choice are kept when the activity is recreated, like the
+    // checked buttons of the XML screen.
+    var currentDay by rememberSaveable { mutableIntStateOf(initialDay) }
+    var isSafeChecked by rememberSaveable { mutableStateOf(false) }
     var isStarChecked by remember { mutableStateOf(viewModel.isStarChecked()) }
     var filterActive by remember { mutableStateOf(viewModel.isFilterActive()) }
     var rowItems by remember { mutableStateOf(emptyList<com.antest1.kcanotify.KcaAkashiListViewItem>()) }
