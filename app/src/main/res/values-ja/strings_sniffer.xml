@@ -11,7 +11,7 @@
 
     <string name="sniffer_v_passive">パッシブモードです。ゲームデータはゲームアプリから送られます。</string>
     <string name="sniffer_v_revoked">別のVPNアプリが起動したか、VPN接続が解除されたため、スニファーがオフになりました</string>
-    <string name="sniffer_v_mitm_setup">%1$sの準備が解除されました（証明書またはアドオン）</string>
+    <string name="sniffer_v_mitm_setup">「%1$s」の準備が解除されました（証明書またはアドオン）</string>
     <string name="sniffer_v_mitm_stopped">HTTPSキャプチャアドオンが終了したため、スニファーがオフになりました</string>
     <string name="sniffer_v_mitm_stopped_desc">端末がアドオンを終了させた可能性があります。アドオンのバッテリー最適化を解除すると起きにくくなります。</string>
     <string name="sniffer_v_mitm_stopped_bind_desc">端末がHTTPSキャプチャアドオンの実行を制限している可能性があります。アドオンアプリを一度開き、バッテリー使用を「制限なし」にしてから、スニファーをもう一度オンにしてください。</string>
