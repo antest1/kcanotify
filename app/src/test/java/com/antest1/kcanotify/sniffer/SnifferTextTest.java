@@ -20,11 +20,25 @@ public class SnifferTextTest {
     }
 
     @Test
+    public void hidesApiTokenInOtherForms() {
+        assertEquals("api%5Ftoken=***&api%5Fverno=1",
+                SnifferText.sanitize("api%5Ftoken=abcdef0123&api%5Fverno=1", labels));
+        assertEquals("API_TOKEN=***", SnifferText.sanitize("API_TOKEN=abcdef0123", labels));
+        assertEquals("api_token%3D***", SnifferText.sanitize("api_token%3Dabcdef0123", labels));
+        assertEquals("api_token = ***", SnifferText.sanitize("api_token = abcdef0123", labels));
+        assertEquals("{\"api_token\":\"***\",\"a\":1}",
+                SnifferText.sanitize("{\"api_token\":\"abcdef0123\",\"a\":1}", labels));
+        assertEquals("{'api_token': '***'}", SnifferText.sanitize("{'api_token': 'abcdef0123'}", labels));
+        assertEquals("no api_token here", SnifferText.sanitize("no api_token here", labels));
+    }
+
+    @Test
     public void writesGameServerAddressesAsLabels() {
         labels.put("203.104.209.7", "w05o");
         assertEquals("connect to w05o:443 failed",
                 SnifferText.sanitize("connect to 203.104.209.7:443 failed", labels));
         assertEquals("server w05o", SnifferText.sanitize("server w05o.kancolle-server.com", labels));
+        assertEquals("server W05O", SnifferText.sanitize("server W05O.KANCOLLE-SERVER.COM", labels));
     }
 
     @Test
@@ -32,6 +46,9 @@ public class SnifferTextTest {
         assertEquals("from [ip] to [ip]", SnifferText.sanitize("from 10.1.10.1 to 8.8.8.8", labels));
         assertEquals("peer [ip] closed", SnifferText.sanitize("peer 2001:db8::1 closed", labels));
         assertEquals("peer [ip] closed", SnifferText.sanitize("peer fe80:0:0:0:0:0:0:1 closed", labels));
+        // with a port, as a socket address is written
+        assertEquals("connect to /[ip]:443 failed",
+                SnifferText.sanitize("connect to /2001:db8:0:0:0:0:0:1:443 failed", labels));
         // at the end of a sentence, too
         assertEquals("could not connect to [ip].", SnifferText.sanitize("could not connect to 10.1.10.1.", labels));
         assertEquals("version 1.2.3.4.5", SnifferText.sanitize("version 1.2.3.4.5", labels));

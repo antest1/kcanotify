@@ -13,11 +13,13 @@ public final class SnifferText {
     public static final int MAX_LENGTH = 200;
     public static final String KC_HOST_POSTFIX = ".kancolle-server.com";
 
-    private static final Pattern TOKEN = Pattern.compile("(api_token=)[^&\\s\"']*");
-    private static final Pattern KC_HOST = Pattern.compile("([A-Za-z0-9-]+)\\.kancolle-server\\.com");
+    // the name as it is or URL-encoded, in a query (= or %3D) or in JSON (":")
+    private static final Pattern TOKEN = Pattern.compile(
+            "(?i)(api(?:_|%5F)token)(\\s*(?:=|%3D)\\s*|[\"']?\\s*:\\s*[\"']?)[^&\\s\"',}]*");
+    private static final Pattern KC_HOST = Pattern.compile("(?i)([A-Za-z0-9-]+)\\.kancolle-server\\.com");
     private static final Pattern IPV4 = Pattern.compile("(?<!\\d|\\d\\.)(?:\\d{1,3}\\.){3}\\d{1,3}(?!\\d|\\.\\d)");
     private static final Pattern IPV6 = Pattern.compile(
-            "(?<![0-9A-Fa-f:.])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?![0-9A-Fa-f:])");
+            "(?<![0-9A-Fa-f:.])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,8}(?![0-9A-Fa-f:])");
     private static final Pattern HEX_LETTER = Pattern.compile("[A-Fa-f]");
     private static final Pattern NUMBER = Pattern.compile("-?\\d+");
 
@@ -29,7 +31,7 @@ public final class SnifferText {
      */
     public static String sanitize(String text, Map<String, String> labels) {
         if (text == null) return "";
-        String s = TOKEN.matcher(text).replaceAll("$1***");
+        String s = TOKEN.matcher(text).replaceAll("$1$2***");
         s = KC_HOST.matcher(s).replaceAll("$1");
         s = replaceIpv4(s, labels);
         s = replaceIpv6(s, labels);
@@ -53,8 +55,15 @@ public final class SnifferText {
         StringBuffer sb = new StringBuffer();
         while (m.find()) {
             String candidate = m.group();
-            m.appendReplacement(sb, Matcher.quoteReplacement(
-                    isIpv6(candidate) ? label(candidate, labels) : candidate));
+            String replacement;
+            if (colons(candidate) == 8 && !candidate.contains("::")) {
+                // all eight groups and a port, as a socket address is written
+                int port = candidate.lastIndexOf(':');
+                replacement = label(candidate.substring(0, port), labels) + candidate.substring(port);
+            } else {
+                replacement = isIpv6(candidate) ? label(candidate, labels) : candidate;
+            }
+            m.appendReplacement(sb, Matcher.quoteReplacement(replacement));
         }
         m.appendTail(sb);
         return sb.toString();
@@ -64,11 +73,15 @@ public final class SnifferText {
     static boolean isIpv6(String candidate) {
         if (candidate.contains("::")) return true;
         if (HEX_LETTER.matcher(candidate).find()) return true;
+        return colons(candidate) >= 5;
+    }
+
+    private static int colons(String text) {
         int colons = 0;
-        for (int i = 0; i < candidate.length(); i++) {
-            if (candidate.charAt(i) == ':') colons++;
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) == ':') colons++;
         }
-        return colons >= 5;
+        return colons;
     }
 
     private static String label(String ip, Map<String, String> labels) {
