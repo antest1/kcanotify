@@ -64,6 +64,10 @@ class SnifferStatusActivity : KcaComposeActivity() {
     private var addonVersion = ""
     private var sending = false
 
+    // the unexpected stop this screen was showing when it was left: acknowledged for the main chip
+    // and the notification, it stays here, as its fix sends the user to other apps and back
+    private var shownStopTime = 0L
+
     // debug builds: the sample shown instead of the real state, and the last self-test result
     private var preview: String? = null
     private var debugMessage: String? = null
@@ -71,6 +75,7 @@ class SnifferStatusActivity : KcaComposeActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        shownStopTime = savedInstanceState?.getLong(STATE_SHOWN_STOP) ?: 0L
         val actions = SnifferStatusActions(
             back = { finish() },
             startSniffer = { openMain(MainActivity.ACTION_RESTART_SNIFFER) },
@@ -163,11 +168,29 @@ class SnifferStatusActivity : KcaComposeActivity() {
         SnifferNotifier.statusScreenVisible = false
         super.onStop()
         // seen: the main chip and the notification no longer show the unexpected stop
-        if (!isChangingConfigurations) KcaSnifferLog.get().acknowledge()
+        if (!isChangingConfigurations) {
+            shownStopTime = stopToKeep()
+            KcaSnifferLog.get().acknowledge()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        // before Android 9 this comes before onStop()
+        outState.putLong(STATE_SHOWN_STOP, stopToKeep())
+    }
+
+    // the unexpected stop on the screen now, or the one kept from before
+    private fun stopToKeep(): Long {
+        val snapshot = KcaSnifferLog.get().snapshot()
+        return if (snapshot.hasUnseenUnexpectedStop()) snapshot.lastStopTime else shownStopTime
     }
 
     private fun refresh() {
         val real = KcaSnifferLog.get().snapshot()
+        if (!real.sessionOpen && real.lastStopUnexpected && real.lastStopTime == shownStopTime) {
+            real.acknowledged = false
+        }
         val sample = preview?.let { name -> SnifferSamples.all(real.now).firstOrNull { it.name == name } }
         val snapshot = sample?.snapshot ?: real
         val env = sample?.env ?: SnifferEnv.read(this)
@@ -381,6 +404,7 @@ class SnifferStatusActivity : KcaComposeActivity() {
 
     private companion object {
         const val ERROR_ROWS = 20
+        const val STATE_SHOWN_STOP = "shown_stop"
         // a token, a game server host, an address at the end of a sentence and a local one
         const val FILTER_SAMPLE = "GET /kcsapi/api_port/port?api_token=0123abcd&api_verno=1 " +
             "via w05o.kancolle-server.com to 198.51.100.7. from 192.168.0.2:443"
