@@ -115,7 +115,10 @@ fun ShipInfoFilterScreen(onBack: () -> Unit) {
     }
 
     fun update(index: Int, transform: (FilterCriterion) -> FilterCriterion) {
-        criteria[index] = transform(criteria[index])
+        val updated = transform(criteria[index])
+        // The spinners also report their selection when they are created: nothing to save then.
+        if (updated == criteria[index]) return
+        criteria[index] = updated
         persistCriteria()
     }
 
