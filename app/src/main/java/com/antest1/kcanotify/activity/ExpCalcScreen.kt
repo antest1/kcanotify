@@ -54,6 +54,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -116,18 +117,20 @@ fun ExpCalcScreen(
         (firstAfterLv - 1).coerceIn(0, ExpCalcViewModel.LEVEL_MAX - 1)
     }
 
-    var shipIndex by remember { mutableIntStateOf(0) }
-    var currentLvIndex by remember { mutableIntStateOf(firstCurrentIndex) }
-    var targetLvIndex by remember { mutableIntStateOf(firstTargetIndex) }
-    var currentExp by remember { mutableIntStateOf(firstShip?.let { viewModel.getShipExp(it) } ?: 0) }
-    var targetExp by remember {
+    // The inputs are kept when the activity is recreated, like the selections the XML screen
+    // restored. The defaults below only apply to a fresh screen.
+    var shipIndex by rememberSaveable { mutableIntStateOf(0) }
+    var currentLvIndex by rememberSaveable { mutableIntStateOf(firstCurrentIndex) }
+    var targetLvIndex by rememberSaveable { mutableIntStateOf(firstTargetIndex) }
+    var currentExp by rememberSaveable { mutableIntStateOf(firstShip?.let { viewModel.getShipExp(it) } ?: 0) }
+    var targetExp by rememberSaveable {
         mutableIntStateOf(viewModel.getLevelExp(firstTargetIndex + 1))
     }
-    var mapIndex by remember { mutableIntStateOf(0) }
-    var rankIndex by remember { mutableIntStateOf(0) }
-    var flagship by remember { mutableStateOf(false) }
-    var mvp by remember { mutableStateOf(false) }
-    var baseExp by remember { mutableStateOf("1") }
+    var mapIndex by rememberSaveable { mutableIntStateOf(0) }
+    var rankIndex by rememberSaveable { mutableIntStateOf(0) }
+    var flagship by rememberSaveable { mutableStateOf(false) }
+    var mvp by rememberSaveable { mutableStateOf(false) }
+    var baseExp by rememberSaveable { mutableStateOf("1") }
     var mapExpVisible by remember { mutableStateOf(false) }
 
     val tracks = remember {
@@ -151,7 +154,7 @@ fun ExpCalcScreen(
     ) {
         val scrollState = rememberScrollState()
         val isPortrait = orientation == Configuration.ORIENTATION_PORTRAIT
-        var calHidden by remember { mutableStateOf(false) }
+        var calHidden by rememberSaveable { mutableStateOf(false) }
         val accent = colorResource(R.color.colorAccent)
 
         val calculatorPanel: @Composable (Modifier, Boolean) -> Unit = { panelModifier, fillHeight ->
