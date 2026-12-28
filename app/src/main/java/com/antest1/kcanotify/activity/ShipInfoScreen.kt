@@ -17,6 +17,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -51,13 +51,13 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.antest1.kcanotify.KcaApiData
@@ -268,18 +268,25 @@ fun ShipInfoScreen(
                     }
                 }
 
-                LazyColumn(
-                    state = listState,
+                // The rows size their stat columns from the row width. It is the list width, so
+                // it is taken once here: measuring it in each row composed every row twice.
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
                         .padding(horizontal = 4.dp),
                 ) {
-                    items(
-                        items = rowItems,
-                        key = { it.get("api_id").asString },
-                    ) { item ->
-                        ShipListRow(item)
+                    val rowWidth = maxWidth
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        items(
+                            items = rowItems,
+                            key = { it.get("api_id").asString },
+                        ) { item ->
+                            ShipListRow(item, rowWidth)
+                        }
                     }
                 }
             }
@@ -437,7 +444,7 @@ private fun ExportSection(
 // ---------------------------------------------------------------------------------------------
 
 @Composable
-private fun ShipListRow(item: JsonObject) {
+private fun ShipListRow(item: JsonObject, rowWidth: Dp) {
     val row = remember(item) { buildShipRow(item) }
     if (row == null) {
         // Unknown ship master data: the XML adapter returns the recycled view unchanged.
@@ -498,16 +505,11 @@ private fun ShipListRow(item: JsonObject) {
         if (row.hpState == 2) R.color.colorStatNormal else R.color.white
     )
 
-    var boxWidthPx by remember { mutableStateOf(0) }
-    val density = LocalDensity.current
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(backColor)
-            .onSizeChanged { boxWidthPx = it.width },
+            .background(backColor),
     ) {
-        val rowWidth = with(density) { boxWidthPx.toDp() }
         val sallyWidth = if (row.sallyArea >= 0) 4.dp else 0.dp
         // LinearLayout gives a weighted wrap_content child its natural width plus its share of the
         // leftover. Natural widths total 42 (id/type) + 120 (name/level) + 50 + 50 + 80 (groups),
