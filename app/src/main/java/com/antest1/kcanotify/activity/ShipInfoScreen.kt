@@ -913,12 +913,15 @@ private fun buildShipRow(item: JsonObject): ShipRowData? {
         }
     }
 
-    val exIcon = if (shipSlotEx > 0) {
-        val exData = KcaApiData.getUserItemStatusById(shipSlotEx, "level,alv", "type")
-        val exType = if (exData != null) exData.getAsJsonArray("type").get(3).asInt else 0
-        itemIconRes(exType)
-    } else {
-        null
+    // 0: the reinforcement slot is not opened. -1: opened but empty, drawn as an empty grey box.
+    val exIcon = when {
+        shipSlotEx > 0 -> {
+            val exData = KcaApiData.getUserItemStatusById(shipSlotEx, "level,alv", "type")
+            val exType = if (exData != null) exData.getAsJsonArray("type").get(3).asInt else 0
+            itemIconRes(exType)
+        }
+        shipSlotEx != 0 -> R.mipmap.item_0
+        else -> null
     }
 
     val equipIcons = ArrayList<Int?>(5)
