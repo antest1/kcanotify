@@ -829,8 +829,10 @@ private fun DropLogDateRangeDialog(
             state = pickerState,
             title = null,
             showModeToggle = false,
+            // The weight leaves room for the buttons when the window is short.
             modifier = Modifier
                 .fillMaxWidth()
+                .weight(1f, fill = false)
                 .heightIn(max = 460.dp)
                 .padding(top = 12.dp),
         )
