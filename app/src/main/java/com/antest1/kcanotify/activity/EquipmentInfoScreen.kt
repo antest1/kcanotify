@@ -392,12 +392,11 @@ private fun EquipmentDetail(
             ),
     ) {
         DetailLine(R.color.lightgray)
+        // `equipment_stat` has no line limit: a long stat list wraps.
         Text(
             text = row.statText,
             fontSize = 12.dp.asTextSize(),
             textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Clip,
             modifier = Modifier.fillMaxWidth(),
         )
         if (row.hasDistance) {
