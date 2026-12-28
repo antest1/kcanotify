@@ -15,6 +15,10 @@ class ExpCalcActivity : KcaComposeActivity() {
 
     private val orientationState = mutableStateOf(Configuration.ORIENTATION_PORTRAIT)
 
+    // Set once the saved plans are back in the view model: saving before that would replace
+    // them with an empty list.
+    private var plansLoaded = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         orientationState.value = resources.configuration.orientation
@@ -29,6 +33,7 @@ class ExpCalcActivity : KcaComposeActivity() {
             val tag = viewModel.addTrack(data)
             viewModel.buildTrackRow(tag, data)
         }
+        plansLoaded = true
 
         setContent {
             KcaTheme {
@@ -48,7 +53,7 @@ class ExpCalcActivity : KcaComposeActivity() {
     }
 
     override fun onDestroy() {
-        viewModel.saveTracks()
+        if (plansLoaded) viewModel.saveTracks()
         super.onDestroy()
     }
 }
