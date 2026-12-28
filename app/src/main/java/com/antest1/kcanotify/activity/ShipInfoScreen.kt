@@ -464,7 +464,12 @@ private fun ShipListRow(item: JsonObject, rowWidth: Dp) {
             else -> R.color.colorListItemBack
         }
     )
-    val sallyColor = colorResource(sallyColorRes(row.sallyArea))
+    // Ships outside an event have no sally area and no stripe: nothing to look up.
+    val sallyColor = if (row.sallyArea >= 0) {
+        colorResource(sallyColorRes(row.sallyArea))
+    } else {
+        Color.Transparent
+    }
     val idColor = colorResource(
         if (row.locked) R.color.colorStatLocked else R.color.colorStatNotLocked
     )
