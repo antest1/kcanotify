@@ -129,6 +129,7 @@ public class KcaService extends BaseService {
     KcaResourceLogger resourceLogger;
     KcaPacketLogger packetLogger;
     KcaPoiDBAPI poiApiClient;
+    KcaKcrdbAPI kcrdbApiClient;
 
     KcaDeckInfo deckInfoCalc;
     KcaForegroundCheck foregroundCheck;
@@ -298,7 +299,9 @@ public class KcaService extends BaseService {
                     stopSelf();
                 }
 
-                if (isPoiDBEnabled()) poiApiClient = new KcaPoiDBAPI(handler);
+                // the setting is checked when sending, so turning it on applies without a restart
+                poiApiClient = new KcaPoiDBAPI(handler);
+                kcrdbApiClient = new KcaKcrdbAPI();
 
                 KcaBattle.setHandler(nHandler);
                 KcaApiData.setHandler(nHandler);
@@ -788,6 +791,7 @@ public class KcaService extends BaseService {
         final JsonObject jsonDataObj;
         String request = msg.getData().getString("request");
         boolean dev_flag = msg.getData().getBoolean("dev_flag");
+        long response_time = msg.getData().getLong("response_time", -1);
 
         try {
             // failed in KcaHandler: record it like a response that cannot be handled
@@ -807,6 +811,10 @@ public class KcaService extends BaseService {
             }
 
             if (poiApiClient != null) poiApiClient.setDevFlag(dev_flag);
+            if (kcrdbApiClient != null) {
+                kcrdbApiClient.setDevFlag(dev_flag);
+                kcrdbApiClient.setResponseTime(response_time);
+            }
 
             if (url.equals(KCA_API_VPN_DATA_ERROR)) { // VPN Data Dump Send
                 String api_url = jsonDataObj.get("uri").getAsString();
@@ -1106,6 +1114,12 @@ public class KcaService extends BaseService {
                     startService(new Intent(getBaseContext(), KcaQuestViewService.class)
                             .setAction(REFRESH_QUESTVIEW_ACTION).putExtra("tab_id", api_tab_id));
                 }
+                if (isKcrdbEnabled() && jsonDataObj != null && jsonDataObj.has("api_data")) {
+                    JsonObject api_data = jsonDataObj.getAsJsonObject("api_data");
+                    if (api_data.has("api_list") && api_data.get("api_list").isJsonArray()) {
+                        kcrdbApiClient.sendQuestList(api_tab_id, api_data.getAsJsonArray("api_list"));
+                    }
+                }
                 sendQuestCompletionInfo();
                 return;
             }
@@ -1124,6 +1138,9 @@ public class KcaService extends BaseService {
                 dbHelper.removeQuest(quest_id);
                 questTracker.removeQuestTrack(quest_id, true);
                 if (quest_id == 212 || quest_id == 218) questTracker.clearApDupFlag();
+                if (isKcrdbEnabled() && jsonDataObj != null && jsonDataObj.has("api_data")) {
+                    kcrdbApiClient.sendQuestItem(request, jsonDataObj.getAsJsonObject("api_data"));
+                }
                 sendQuestCompletionInfo();
                 return;
             }
@@ -2278,6 +2295,12 @@ public class KcaService extends BaseService {
                         updateFleetView();
                     }
 
+                    if (isKcrdbEnabled() && (url.equals(API_REQ_KOUSYOU_REMODEL_SLOTLIST)
+                            || url.equals(API_REQ_KOUSYOU_REMODEL_SLOTLIST_DETAIL)
+                            || url.equals(API_REQ_KOUSYOU_REMODEL_SLOT_RECOVER))) {
+                        sendRemodelDataToKcrdb(url, request, jsonDataObj);
+                    }
+
                     if (url.equals(API_REQ_KOUSYOU_REMOEL_SLOT)) {
                         questTracker.updateIdCountTracker("619");
                         questTracker.updateIdCountTracker("1166");
@@ -2292,6 +2315,7 @@ public class KcaService extends BaseService {
                         String[] requestData = request.split("&");
                         int certainFlag = 0;
                         int itemId = 0;
+                        int recipeId = 0;
                         for (String item : requestData) {
                             String decodedData = KcaUtils.decodeUrlParam(item);
                             if (decodedData.startsWith("api_certain_flag=")) {
@@ -2300,6 +2324,14 @@ public class KcaService extends BaseService {
                             if (decodedData.startsWith("api_slot_id=")) {
                                 itemId = Integer.parseInt(decodedData.replace("api_slot_id=", ""));
                             }
+                            if (decodedData.startsWith("api_id=")) {
+                                recipeId = Integer.parseInt(decodedData.replace("api_id=", ""));
+                            }
+                        }
+
+                        if (isKcrdbEnabled() && jsonDataObj != null && jsonDataObj.has("api_data")) {
+                            kcrdbApiClient.sendRemodelSlot(flagship, assistant, recipeId, certainFlag,
+                                    jsonDataObj.getAsJsonObject("api_data"));
                         }
 
                         JsonObject itemData = KcaApiData.getUserItemStatusById(itemId, "slotitem_id,level", "");
@@ -2564,6 +2596,9 @@ public class KcaService extends BaseService {
                         poiApiClient.sendShipDropData(result, world * 10 + map, quest_name,
                                 node, enemy_name, rank, isboss, getAdmiralLevel(), maprank, enemy);
                     }
+                    if (isKcrdbEnabled()) {
+                        kcrdbApiClient.sendEventReward(world, map, maprank, jsonDataObj);
+                    }
                     recordDropLog(jsonDataObj, !KcaApiData.checkUserPortEnough());
                     if (result > 0) {
                         KcaApiData.addShipCountInBattle();
@@ -2667,6 +2702,55 @@ public class KcaService extends BaseService {
 
     private boolean isPoiDBEnabled() {
         return getBooleanPreferences(getApplicationContext(), PREF_POIDB_API_USE);
+    }
+
+    // Akashi improvement list, details and star removal; the improvement itself is sent with its handling
+    private void sendRemodelDataToKcrdb(String url, String request, JsonObject jsonDataObj) {
+        try {
+            if (jsonDataObj == null || !jsonDataObj.has("api_data")) return;
+            JsonElement api_data = jsonDataObj.get("api_data");
+            int[] kcShipData = deckInfoCalc.getKcShipList(dbHelper.getJsonArrayValue(DB_KEY_DECKPORT), 0);
+            int flagship = kcShipData[0];
+            int helper = kcShipData[1];
+
+            if (url.equals(API_REQ_KOUSYOU_REMODEL_SLOTLIST)) {
+                if (api_data.isJsonArray()) {
+                    kcrdbApiClient.sendRemodelSlotlist(flagship, helper, api_data.getAsJsonArray());
+                }
+                return;
+            }
+
+            int recipeId = 0, menuId = 0, itemId = 0, devNum = 0;
+            for (String item : request.split("&")) {
+                String[] param = KcaUtils.decodeUrlParam(item).split("=", 2);
+                if (param.length < 2) continue;
+                switch (param[0]) {
+                    case "api_id": recipeId = Integer.parseInt(param[1]); break;
+                    case "api_menu_id": menuId = Integer.parseInt(param[1]); break;
+                    case "api_slot_id": itemId = Integer.parseInt(param[1]); break;
+                    case "api_dev_num": devNum = Integer.parseInt(param[1]); break;
+                }
+            }
+            // the item before the request: Kcanotify does not change it on these two
+            JsonObject itemData = KcaApiData.getUserItemStatusById(itemId, "slotitem_id,level", "");
+            if (itemData == null || !itemData.has("slotitem_id") || !api_data.isJsonObject()) return;
+            int slotMasterId = itemData.get("slotitem_id").getAsInt();
+            int slotLevel = itemData.has("level") ? itemData.get("level").getAsInt() : 0;
+
+            if (url.equals(API_REQ_KOUSYOU_REMODEL_SLOTLIST_DETAIL)) {
+                kcrdbApiClient.sendRemodelSlotlistDetail(flagship, helper, recipeId,
+                        slotMasterId, slotLevel, api_data.getAsJsonObject());
+            } else if (url.equals(API_REQ_KOUSYOU_REMODEL_SLOT_RECOVER)) {
+                kcrdbApiClient.sendRemodelSlotRecover(flagship, helper, menuId,
+                        slotMasterId, slotLevel, devNum, api_data.getAsJsonObject());
+            }
+        } catch (Exception e) {
+            Log.w("KCA", "kcrdb remodel data: " + e.getClass().getSimpleName());
+        }
+    }
+
+    private boolean isKcrdbEnabled() {
+        return kcrdbApiClient != null && getBooleanPreferences(getApplicationContext(), PREF_KCRDB_API_USE);
     }
 
     private boolean isDropLogEnable() {

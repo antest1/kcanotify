@@ -265,6 +265,8 @@ https://github.com/antest1/kcanotify/blob/master/app/src/main/res/values/strings
     <string name="setting_menu_stat_desc_kcaqsync_pass_emtpy">将于设定密码后启动。 </string>
     <string name="setting_menu_stat_desc_kcaqsync_pass">警告：切勿使用与DMM相同的密码！ </string>
     <string name="setting_menu_stat_title_poidb">向poi-statistics传送游戏资料</string>
+    <string name="setting_menu_stat_title_kcrdb">向KCRDB传送游戏资料</string>
+    <string name="setting_menu_stat_desc_kcrdb">任务、改修工厂、活动奖励\nhttps://kcrdb.hitomaru.dev/</string>
 
 	<string name="setting_menu_app_head">应用程式资讯</string>
     <string name="setting_menu_app_title_current">目前版本</string>

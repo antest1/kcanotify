@@ -1325,6 +1325,13 @@ public class KcaBattle {
                     dropInfo.addProperty("enemy_name", api_data.getAsJsonObject("api_enemy_info").get("api_deck_name").getAsString());
                     dropInfo.addProperty("rank", api_data.get("api_win_rank").getAsString());
                     dropInfo.addProperty("maprank", currentEventMapRank);
+                    if (api_data.has("api_get_eventitem")) {
+                        // event map rewards, for kcrdb
+                        dropInfo.add("api_get_eventitem", api_data.get("api_get_eventitem"));
+                        if (api_data.has("api_select_reward_dict")) {
+                            dropInfo.add("api_select_reward_dict", api_data.get("api_select_reward_dict"));
+                        }
+                    }
                     if (api_data.has("api_get_ship")) {
                         int api_ship_id = api_data.getAsJsonObject("api_get_ship").get("api_ship_id").getAsInt();
                         dropInfo.addProperty("result", api_ship_id);
@@ -2091,6 +2098,13 @@ public class KcaBattle {
                 dropInfo.addProperty("enemy_name", api_data.getAsJsonObject("api_enemy_info").get("api_deck_name").getAsString());
                 dropInfo.addProperty("rank", api_data.get("api_win_rank").getAsString());
                 dropInfo.addProperty("maprank", currentEventMapRank);
+                if (api_data.has("api_get_eventitem")) {
+                    // event map rewards, for kcrdb
+                    dropInfo.add("api_get_eventitem", api_data.get("api_get_eventitem"));
+                    if (api_data.has("api_select_reward_dict")) {
+                        dropInfo.add("api_select_reward_dict", api_data.get("api_select_reward_dict"));
+                    }
+                }
                 if (api_data.has("api_get_ship")) {
                     int api_ship_id = api_data.getAsJsonObject("api_get_ship").get("api_ship_id").getAsInt();
                     dropInfo.addProperty("result", api_ship_id);

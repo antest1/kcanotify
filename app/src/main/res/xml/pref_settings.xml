@@ -464,6 +464,12 @@
             android:key="poidb_api_use"
             android:summary="@string/setting_menu_stat_desc_poidb"
             android:title="@string/setting_menu_stat_title_poidb" />
+        <CheckBoxPreference
+            android:defaultValue="false"
+            app:iconSpaceReserved="false"
+            android:key="kcrdb_api_use"
+            android:summary="@string/setting_menu_stat_desc_kcrdb"
+            android:title="@string/setting_menu_stat_title_kcrdb" />
 
     </PreferenceCategory>
     <PreferenceCategory

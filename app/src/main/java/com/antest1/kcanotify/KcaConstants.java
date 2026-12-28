@@ -152,6 +152,9 @@ public final class KcaConstants {
     public static final String API_REQ_KOUSYOU_GETSHIP = "/api_req_kousyou/getship";
     public static final String API_REQ_KOUSYOU_DESTROYSHIP = "/api_req_kousyou/destroyship";
     public static final String API_REQ_KOUSYOU_REMOEL_SLOT = "/api_req_kousyou/remodel_slot";
+    public static final String API_REQ_KOUSYOU_REMODEL_SLOTLIST = "/api_req_kousyou/remodel_slotlist";
+    public static final String API_REQ_KOUSYOU_REMODEL_SLOTLIST_DETAIL = "/api_req_kousyou/remodel_slotlist_detail";
+    public static final String API_REQ_KOUSYOU_REMODEL_SLOT_RECOVER = "/api_req_kousyou/remodel_slot_recover";
 
     public static final String API_REQ_KOUSYOU_CREATESHIP = "/api_req_kousyou/createship";
     public static final String API_GET_MEMBER_KDOCK = "/api_get_member/kdock";
@@ -436,6 +439,7 @@ public final class KcaConstants {
     public static final String PREF_KCA_SEEK_CN = "kca_seek_cn";
     public static final String PREF_KCA_HP_FORMAT = "kca_hp_format";
     public static final String PREF_POIDB_API_USE = "poidb_api_use";
+    public static final String PREF_KCRDB_API_USE = "kcrdb_api_use";
     public static final String PREF_KCA_EXP_VIEW = "expedition_view";
     public static final String PREF_KCA_EXP_TYPE = "expedition_type";
     public static final String PREF_KCA_SET_PRIORITY = "set_priority";
@@ -541,6 +545,7 @@ public final class KcaConstants {
             PREF_KCA_SEEK_CN,
             PREF_KCA_HP_FORMAT,
             PREF_POIDB_API_USE,
+            PREF_KCRDB_API_USE,
             PREF_KCA_EXP_VIEW,
             PREF_KCA_EXP_TYPE,
             PREF_KCA_BATTLEVIEW_USE,
@@ -617,6 +622,7 @@ public final class KcaConstants {
     public static final String[] PREF_BOOLEAN_ARRAY = {
             PREF_CHECK_UPDATE_START,
             PREF_POIDB_API_USE,
+            PREF_KCRDB_API_USE,
             PREF_AKASHI_STAR_CHECKED,
             PREF_KCA_SET_PRIORITY,
             PREF_DISABLE_CUSTOMTOAST,
