@@ -47,64 +47,64 @@
                 android:value="com.antest1.kcanotify.MainActivity" />
         </activity>
         <activity
-            android:name="com.antest1.kcanotify.FleetInfoActivity"
-            android:configChanges="locale|layoutDirection|orientation|screenSize" />
+            android:name="com.antest1.kcanotify.activity.FleetInfoActivity"
+            android:configChanges="locale|layoutDirection|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|navigation" />
         <activity
-            android:name="com.antest1.kcanotify.ShipInfoActivity"
-            android:configChanges="locale|layoutDirection|orientation|screenSize" />
+            android:name="com.antest1.kcanotify.activity.ShipInfoActivity"
+            android:configChanges="locale|layoutDirection|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|navigation" />
         <activity
-            android:name="com.antest1.kcanotify.ShipInfoSortActivity"
-            android:configChanges="locale|layoutDirection|orientation|screenSize">
+            android:name="com.antest1.kcanotify.activity.ShipInfoSortActivity"
+            android:configChanges="locale|layoutDirection|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|navigation">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value="com.antest1.kcanotify.ShipInfoActivity" />
+                android:value="com.antest1.kcanotify.activity.ShipInfoActivity" />
         </activity>
         <activity
-            android:name="com.antest1.kcanotify.ShipInfoFilterActivity"
-            android:configChanges="locale|layoutDirection|orientation|screenSize">
+            android:name="com.antest1.kcanotify.activity.ShipInfoFilterActivity"
+            android:configChanges="locale|layoutDirection|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|navigation">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value="com.antest1.kcanotify.ShipInfoActivity" />
+                android:value="com.antest1.kcanotify.activity.ShipInfoActivity" />
         </activity>
         <activity
-            android:name="com.antest1.kcanotify.EquipmentInfoActivity"
-            android:configChanges="locale|layoutDirection|orientation|screenSize" />
+            android:name="com.antest1.kcanotify.activity.EquipmentInfoActivity"
+            android:configChanges="locale|layoutDirection|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|navigation" />
         <activity
-            android:name="com.antest1.kcanotify.EquipmentListFilterActivity"
-            android:configChanges="locale|layoutDirection|orientation|screenSize">
+            android:name="com.antest1.kcanotify.activity.EquipmentListFilterActivity"
+            android:configChanges="locale|layoutDirection|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|navigation">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value="com.antest1.kcanotify.EquipmentInfoActivity" />
+                android:value="com.antest1.kcanotify.activity.EquipmentInfoActivity" />
         </activity>
         <activity
-            android:name="com.antest1.kcanotify.AkashiActivity"
-            android:configChanges="locale|layoutDirection|orientation|screenSize" />
+            android:name="com.antest1.kcanotify.activity.AkashiActivity"
+            android:configChanges="locale|layoutDirection|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|navigation" />
         <activity
             android:name="com.antest1.kcanotify.AkashiDetailActivity"
             android:configChanges="locale|layoutDirection|orientation|screenSize">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value="com.antest1.kcanotify.AkashiActivity" />
+                android:value="com.antest1.kcanotify.activity.AkashiActivity" />
         </activity>
         <activity
-            android:name="com.antest1.kcanotify.AkashiFilterActivity"
-            android:configChanges="locale|layoutDirection|orientation|screenSize">
+            android:name="com.antest1.kcanotify.activity.AkashiFilterActivity"
+            android:configChanges="locale|layoutDirection|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|navigation">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value="com.antest1.kcanotify.AkashiActivity" />
+                android:value="com.antest1.kcanotify.activity.AkashiActivity" />
         </activity>
         <activity
-            android:name="com.antest1.kcanotify.ExpCalcActivity"
-            android:configChanges="locale|layoutDirection|orientation|screenSize" />
+            android:name="com.antest1.kcanotify.activity.ExpCalcActivity"
+            android:configChanges="locale|layoutDirection|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|navigation" />
         <activity
             android:name="com.antest1.kcanotify.activity.ExpeditionTableActivity"
-            android:configChanges="locale|layoutDirection|orientation|screenSize" />
+            android:configChanges="locale|layoutDirection|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|navigation" />
         <activity
-            android:name="com.antest1.kcanotify.DropLogActivity"
-            android:configChanges="locale|layoutDirection|orientation|screenSize" />
+            android:name="com.antest1.kcanotify.activity.DropLogActivity"
+            android:configChanges="locale|layoutDirection|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|navigation" />
         <activity
-            android:name="com.antest1.kcanotify.ResourceLogActivity"
-            android:configChanges="locale|layoutDirection|orientation|screenSize" />
+            android:name="com.antest1.kcanotify.activity.ResourceLogActivity"
+            android:configChanges="locale|layoutDirection|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|navigation" />
         <activity
             android:name="com.antest1.kcanotify.KcaFairySelectActivity"
             android:configChanges="locale|layoutDirection|orientation|screenSize">

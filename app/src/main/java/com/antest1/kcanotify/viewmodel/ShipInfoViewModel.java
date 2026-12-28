@@ -37,7 +37,7 @@ import static com.antest1.kcanotify.KcaUtils.getStringPreferences;
 import static com.antest1.kcanotify.KcaUtils.searchStringFromStart;
 
 /**
- * Business logic for {@link com.antest1.kcanotify.ShipInfoActivity} and its adapter.
+ * Business logic for {@link com.antest1.kcanotify.activity.ShipInfoActivity} and its list.
  *
  * <p>Owns the ship list (filtering, search, sorting, totals and the export text). The adapter is
  * reduced to row rendering.
@@ -80,6 +80,10 @@ public class ShipInfoViewModel extends AndroidViewModel {
 
     public long getTotalExp() {
         return expSum;
+    }
+
+    public String getSearchQuery() {
+        return searchQuery;
     }
 
     public void setSearchQuery(String query) {

@@ -53,4 +53,11 @@ object KcaColors {
      */
     val ChipSurface = Color(0xFFFEF7FF)
     val ChipOutline = Color(0xFF79747E)
+
+    /**
+     * Material 3 baseline `colorOnPrimaryContainer` (#21005D). `AppTheme` overrides
+     * `colorPrimaryContainer` to [Accent] but leaves this role at its baseline value, which is what
+     * the XML `FloatingActionButton` tints its icon with.
+     */
+    val OnPrimaryContainer = Color(0xFF21005D)
 }

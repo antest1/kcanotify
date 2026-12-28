@@ -27,10 +27,10 @@ import java.util.Map;
 import static com.antest1.kcanotify.KcaApiData.getShipTranslation;
 
 /**
- * Business logic for {@link com.antest1.kcanotify.ExpCalcActivity}.
+ * Business logic for {@link com.antest1.kcanotify.activity.ExpCalcActivity}.
  *
- * <p>Owns the experience-calculation state and all of the data shaping that used to live in the
- * activity. It contains no references to views so the same logic can be reused by a Compose UI.
+ * <p>Owns the experience/ship data, the EXP formulas and the saved levelling plans. It contains no
+ * references to views so the same logic can be reused by the Compose UI.
  */
 public class ExpCalcViewModel extends AndroidViewModel {
     public static final int LEVEL_MAX = 188;
@@ -47,16 +47,8 @@ public class ExpCalcViewModel extends AndroidViewModel {
     private List<JsonObject> shipItemList = new ArrayList<>();
     private String[] shipLabelList = new String[0];
 
-    private boolean isFlagship = false;
-    private boolean isMvp = false;
-    private int rankVal = RANK_S;
-    private int currentExp = 0;
-    private int targetExp = 0;
-    private int count;
-    private boolean loadFlag;
-    private JsonObject currentShipData;
     private final SparseArray<String> trackValues = new SparseArray<>();
-    private final JsonObject currentState = new JsonObject();
+    private int count;
 
     public ExpCalcViewModel(@NonNull Application application) {
         super(application);
@@ -78,7 +70,7 @@ public class ExpCalcViewModel extends AndroidViewModel {
             return false;
         }
 
-        currentShipData = null;
+        count = 0;
         trackValues.clear();
 
         expShipData = dbHelper.getJsonObjectValue(KcaConstants.DB_KEY_EXPSHIP);
@@ -116,10 +108,6 @@ public class ExpCalcViewModel extends AndroidViewModel {
         return true;
     }
 
-    public JsonObject getExpShipData() {
-        return expShipData;
-    }
-
     public String[] getSortieMap() {
         return sortieMap;
     }
@@ -144,94 +132,49 @@ public class ExpCalcViewModel extends AndroidViewModel {
         return new String[]{"S", "A", "B", "C", "D"};
     }
 
-    public void setRank(int rank) {
-        rankVal = rank;
-        currentState.addProperty("rank", rank);
+    public int getShipLevel(JsonObject ship) {
+        return ship.get("api_lv").getAsInt();
     }
 
-    public void setFlagship(boolean flagship) {
-        isFlagship = flagship;
-        currentState.addProperty("flagship", flagship);
-    }
-
-    public void setMvp(boolean mvp) {
-        isMvp = mvp;
-        currentState.addProperty("mvp", mvp);
-    }
-
-    public void setCurrentExp(int exp) {
-        currentExp = exp;
-    }
-
-    public void setTargetExp(int exp) {
-        targetExp = exp;
-    }
-
-    public int getCurrentExp() {
-        return currentExp;
-    }
-
-    public int getTargetExp() {
-        return targetExp;
-    }
-
-    public void setCurrentShipData(JsonObject data) {
-        currentShipData = data;
-    }
-
-    public JsonObject getCurrentShipData() {
-        return currentShipData;
-    }
-
-    public void setLoadFlag(boolean value) {
-        loadFlag = value;
-    }
-
-    public boolean isLoadFlag() {
-        return loadFlag;
+    public int getShipExp(JsonObject ship) {
+        return ship.getAsJsonArray("api_exp").get(0).getAsInt();
     }
 
     /**
-     * Resets the per-screen state that the activity used to recreate in its {@code setUI()}.
+     * @return the level at which the ship remodels, or 0 when it has no further remodel.
      */
-    public void resetForUi() {
-        currentShipData = null;
-        trackValues.clear();
+    public int getAfterLv(JsonObject ship) {
+        int shipId = ship.get("api_ship_id").getAsInt();
+        JsonObject kcShipData = KcaApiData.getKcShipDataById(shipId, "afterlv");
+        if (kcShipData != null && kcShipData.has("afterlv")) {
+            return kcShipData.get("afterlv").getAsInt();
+        }
+        return 0;
     }
 
-    public JsonObject getCurrentState() {
-        return currentState;
-    }
-
-    public void setCurrentLvState(int position) {
-        currentState.addProperty("current_lv", position);
-    }
-
-    public void setTargetLvState(int position) {
-        currentState.addProperty("target_lv", position);
-    }
-
-    public void setShipState(int position) {
-        currentState.addProperty("ship", position);
-    }
-
-    public void setMapState(int position) {
-        currentState.addProperty("map", position);
+    /**
+     * @return the cumulative EXP needed to reach the given 1-based level.
+     */
+    public int getLevelExp(int level) {
+        if (expShipData == null) return 0;
+        JsonArray expData = expShipData.getAsJsonArray(String.valueOf(level));
+        if (expData == null) return 0;
+        return expData.get(1).getAsInt();
     }
 
     /**
      * Applies the MVP / flagship / rank multipliers to the base experience.
      */
-    public int getMapExp(String baseText) {
+    public static int getMapExp(String baseText, boolean mvp, boolean flagship, int rank) {
         if (baseText == null) baseText = "";
         if (baseText.length() > 9) baseText = baseText.substring(0, 9);
         int mapexp = 1;
         if (!baseText.isEmpty()) mapexp = Integer.parseInt(baseText);
         if (mapexp == 0) mapexp = 1;
 
-        if (isMvp) mapexp *= 2;
-        if (isFlagship) mapexp = (mapexp * 3) / 2;
-        switch (rankVal) {
+        if (mvp) mapexp *= 2;
+        if (flagship) mapexp = (mapexp * 3) / 2;
+        switch (rank) {
             case RANK_S:
                 mapexp = mapexp * 6 / 5;
                 break;
@@ -250,15 +193,67 @@ public class ExpCalcViewModel extends AndroidViewModel {
     /**
      * Computes the values shown on screen for the current inputs.
      */
-    public ScreenResult calcScreen(String baseText) {
-        int mapexp = getMapExp(baseText);
+    public static ScreenResult calcScreen(int currentExp, int targetExp, String baseText,
+                                          boolean mvp, boolean flagship, int rank) {
+        int mapexp = getMapExp(baseText, mvp, flagship, rank);
         int remainexp = Math.max(0, targetExp - currentExp);
         int leftCount = (int) Math.ceil((double) remainexp / mapexp);
         return new ScreenResult(mapexp, remainexp, leftCount);
     }
 
     /**
-     * Adds a tracked calculation and returns the tag used for its row view.
+     * Copies the selected ship and adds the snapshot of the calculator inputs used by a saved plan.
+     */
+    public JsonObject createTrackData(JsonObject ship, int currentLv, int targetLv, String map,
+                                      int rank, boolean flagship, boolean mvp,
+                                      int currentExp, int targetExp, int counter,
+                                      String baseText) {
+        if (ship == null) return null;
+        JsonObject data = KcaUtils.getJsonObjectCopy(ship);
+        data.addProperty("current_lv", String.valueOf(currentLv));
+        data.addProperty("target_lv", String.valueOf(targetLv));
+        data.addProperty("map", map);
+        String[] ranks = getRankList();
+        String rankText = rank >= 0 && rank < ranks.length ? ranks[rank] : ranks[RANK_S];
+        data.addProperty("rank", rankText);
+        data.addProperty("is_flagship", flagship);
+        data.addProperty("is_mvp", mvp);
+        data.addProperty("current_exp", String.valueOf(currentExp));
+        data.addProperty("target_exp", String.valueOf(targetExp));
+        data.addProperty("counter", String.valueOf(counter));
+        data.addProperty("mapexp", getMapExp(baseText, mvp, flagship, rank));
+        return data;
+    }
+
+    /**
+     * Builds the display model of one saved plan row.
+     */
+    public TrackRow buildTrackRow(int tag, JsonObject data) {
+        int shipId = data.get("api_ship_id").getAsInt();
+        String shipName = "???";
+        JsonObject kcShipData = KcaApiData.getKcShipDataById(shipId, "name");
+        if (kcShipData != null && kcShipData.has("name")) {
+            shipName = getShipTranslation(kcShipData.get("name").getAsString(), shipId, false);
+        }
+
+        int currentExp = data.has("current_exp") ? data.get("current_exp").getAsInt() : 0;
+        int targetExp = data.has("target_exp") ? data.get("target_exp").getAsInt() : 0;
+
+        return new TrackRow(
+                tag,
+                shipName,
+                data.has("current_lv") ? data.get("current_lv").getAsString() : "",
+                data.has("target_lv") ? data.get("target_lv").getAsString() : "",
+                String.valueOf(Math.max(0, targetExp - currentExp)),
+                data.has("counter") ? data.get("counter").getAsString() : "",
+                data.has("map") ? data.get("map").getAsString() : "",
+                data.has("rank") ? data.get("rank").getAsString() : "",
+                data.has("is_flagship") && data.get("is_flagship").getAsBoolean(),
+                data.has("is_mvp") && data.get("is_mvp").getAsBoolean());
+    }
+
+    /**
+     * Adds a tracked calculation and returns the tag used for its row.
      */
     public int addTrack(JsonObject data) {
         count += 1;
@@ -271,8 +266,7 @@ public class ExpCalcViewModel extends AndroidViewModel {
     }
 
     /**
-     * Rebuilds the rows restored from the database. Mirrors the values the activity used to
-     * compute while creating the list.
+     * Rebuilds the rows restored from the database with the current ship data.
      */
     public List<JsonObject> getRestoredTrackItems() {
         List<JsonObject> result = new ArrayList<>();
@@ -331,6 +325,37 @@ public class ExpCalcViewModel extends AndroidViewModel {
             this.mapExp = mapExp;
             this.remainExp = remainExp;
             this.counter = counter;
+        }
+    }
+
+    /**
+     * Display model of one saved plan (business logic stays out of the Compose UI).
+     */
+    public static class TrackRow {
+        public final int tag;
+        public final String name;
+        public final String levelBefore;
+        public final String levelAfter;
+        public final String expLeft;
+        public final String battle;
+        public final String map;
+        public final String rank;
+        public final boolean flagship;
+        public final boolean mvp;
+
+        private TrackRow(int tag, String name, String levelBefore, String levelAfter,
+                         String expLeft, String battle, String map, String rank,
+                         boolean flagship, boolean mvp) {
+            this.tag = tag;
+            this.name = name;
+            this.levelBefore = levelBefore;
+            this.levelAfter = levelAfter;
+            this.expLeft = expLeft;
+            this.battle = battle;
+            this.map = map;
+            this.rank = rank;
+            this.flagship = flagship;
+            this.mvp = mvp;
         }
     }
 

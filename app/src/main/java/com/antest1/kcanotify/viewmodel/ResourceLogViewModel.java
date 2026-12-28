@@ -27,7 +27,7 @@ import java.util.Locale;
 
 /**
  * Date range, interval, data conversion and export logic for
- * {@link com.antest1.kcanotify.ResourceLogActivity}.
+ * {@link com.antest1.kcanotify.activity.ResourceLogActivity}.
  */
 public class ResourceLogViewModel extends AndroidViewModel {
     public static final long DAY_MILLISECOND = 86400000;
@@ -59,7 +59,8 @@ public class ResourceLogViewModel extends AndroidViewModel {
 
     public void init() {
         KcaApiData.setDBHelper(dbHelper);
-        setCurrentTimestamp();
+        // The view model outlives a recreation of the activity: keep the chosen dates then.
+        if (startTimestamp == 0) setCurrentTimestamp();
     }
 
     private void setCurrentTimestamp() {
@@ -106,7 +107,7 @@ public class ResourceLogViewModel extends AndroidViewModel {
     }
 
     public void clearResourceLog() {
-        resourceLogger.clearResoureLog();
+        resourceLogger.clearResourceLog();
     }
 
     public long getInterval(int interval_value) {
