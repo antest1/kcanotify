@@ -453,31 +453,6 @@ fun ExpCalcScreen(
                         }
                     }
                 }
-
-                if (mapExpVisible) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.25f))
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = { mapExpVisible = false },
-                            )
-                            .padding(15.dp),
-                        contentAlignment = Alignment.TopCenter,
-                    ) {
-                        Image(
-                            painter = mapPainter,
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            alignment = Alignment.TopStart,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(mapAspect),
-                        )
-                    }
-                }
             }
         }
 
@@ -503,30 +478,58 @@ fun ExpCalcScreen(
             }
         }
 
-        if (isPortrait) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                if (!calHidden) {
-                    calculatorPanel(Modifier.fillMaxWidth(), false)
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (isPortrait) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    if (!calHidden) {
+                        calculatorPanel(Modifier.fillMaxWidth(), false)
+                    }
+                    CalcHideBar(
+                        expanded = !calHidden,
+                        onClick = { calHidden = !calHidden },
+                    )
+                    trackList(Modifier.fillMaxWidth().weight(1f))
                 }
-                CalcHideBar(
-                    expanded = !calHidden,
-                    onClick = { calHidden = !calHidden },
-                )
-                trackList(Modifier.fillMaxWidth().weight(1f))
+            } else {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    // Use the full width while there are no saved plans; split 0.6/0.4 once
+                    // there is something to show in the plans column.
+                    val hasPlans = tracks.isNotEmpty()
+                    calculatorPanel(
+                        Modifier
+                            .weight(if (hasPlans) 0.6f else 1f)
+                            .fillMaxHeight(),
+                        true,
+                    )
+                    if (hasPlans) {
+                        trackList(Modifier.weight(0.4f).fillMaxHeight())
+                    }
+                }
             }
-        } else {
-            Row(modifier = Modifier.fillMaxSize()) {
-                // Use the full width while there are no saved plans; split 0.6/0.4 once
-                // there is something to show in the plans column.
-                val hasPlans = tracks.isNotEmpty()
-                calculatorPanel(
-                    Modifier
-                        .weight(if (hasPlans) 0.6f else 1f)
-                        .fillMaxHeight(),
-                    true,
-                )
-                if (hasPlans) {
-                    trackList(Modifier.weight(0.4f).fillMaxHeight())
+
+            // `map_base_exp` floats over the whole screen and takes no part in its layout.
+            if (mapExpVisible) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.25f))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { mapExpVisible = false },
+                        )
+                        .padding(15.dp),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    Image(
+                        painter = mapPainter,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        alignment = Alignment.TopStart,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(mapAspect),
+                    )
                 }
             }
         }
