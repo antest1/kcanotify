@@ -135,6 +135,20 @@ private fun consumableYInterval(intervalValue: Int): Int = when (intervalValue) 
     else -> 50
 }
 
+/**
+ * The XML screen kept these in static fields: whether the chart is hidden and which series are
+ * drawn stay as the user left them while the app process lives, also after leaving the screen.
+ */
+private object ResourceLogChartState {
+    var chartHidden = false
+
+    // [tab][series]
+    var drawEnabled = listOf(
+        listOf(true, true, true, true),
+        listOf(true, true, true, true),
+    )
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ResourceLogScreen(
@@ -148,7 +162,7 @@ fun ResourceLogScreen(
     val isLandscape = orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val pagerState = rememberPagerState(pageCount = { 2 })
-    var chartHidden by remember { mutableStateOf(false) }
+    var chartHidden by remember { mutableStateOf(ResourceLogChartState.chartHidden) }
     var menuExpanded by remember { mutableStateOf(false) }
     var isExporting by remember { mutableStateOf(false) }
 
@@ -163,11 +177,11 @@ fun ResourceLogScreen(
     var xAxisFormat by remember { mutableStateOf("MM/dd") }
 
     // Per-tab series visibility: [position][seriesIndex]
-    val isDrawEnabled = remember {
-        mutableStateOf(listOf(
-            mutableListOf(true, true, true, true),
-            mutableListOf(true, true, true, true),
-        ))
+    val isDrawEnabled = remember { mutableStateOf(ResourceLogChartState.drawEnabled) }
+
+    fun toggleChart() {
+        chartHidden = !chartHidden
+        ResourceLogChartState.chartHidden = chartHidden
     }
 
     fun reloadData() {
@@ -329,7 +343,7 @@ fun ResourceLogScreen(
                                             applyDateSelection(false, y, m, d)
                                         }
                                     },
-                                    onShowHideClick = { chartHidden = !chartHidden },
+                                    onShowHideClick = { toggleChart() },
                                 )
                                 IntervalRow(
                                     modifier = Modifier.weight(5f),
@@ -393,7 +407,7 @@ fun ResourceLogScreen(
                                         applyDateSelection(false, y, m, d)
                                     }
                                 },
-                                onShowHideClick = { chartHidden = !chartHidden },
+                                onShowHideClick = { toggleChart() },
                             )
                             IntervalRow(
                                 modifier = Modifier.fillMaxWidth(),
@@ -440,6 +454,7 @@ fun ResourceLogScreen(
                             val next = current.map { tabList -> tabList.toMutableList() }
                             next[page][k] = !next[page][k]
                             isDrawEnabled.value = next
+                            ResourceLogChartState.drawEnabled = next
                         },
                     )
                 }
