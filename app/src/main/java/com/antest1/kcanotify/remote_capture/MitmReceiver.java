@@ -37,6 +37,7 @@ import com.antest1.kcanotify.mitm.MitmAPI;
 
 import com.antest1.kcanotify.KcaVpnData;
 import com.antest1.kcanotify.sniffer.KcaSnifferLog;
+import com.antest1.kcanotify.sniffer.MitmHosts;
 
 import static com.antest1.kcanotify.KcaConstants.VPN_STOP_REASON;
 import static com.antest1.kcanotify.KcaVpnData.getDataFromNative;
@@ -109,10 +110,10 @@ public class MitmReceiver implements Runnable, MitmListener {
         mConfig = new MitmAPI.MitmConfig();
         mConfig.proxyPort = TLS_DECRYPTION_PROXY_PORT;
         mConfig.proxyAuth = proxyAuth;
-        // only the game servers are decrypted: another host that gets here (e.g. one sharing an
-        // address prefix with a game server) passes through untouched, without a TLS error.
-        // Matched on the SNI or the Host header, as "host:port"; the addon splits the options on spaces
-        mConfig.additionalOptions = "--allow-hosts \\.kancolle-server\\.com:";
+        // only the game servers are decrypted, and the hosts of the extended IP filter when it is
+        // on: another host that gets here (e.g. one sharing an address prefix with a game server)
+        // passes through untouched, without a TLS error.
+        mConfig.additionalOptions = MitmHosts.allowHostsOption(KcaVpnData.externalHosts());
         mConfig.dumpMasterSecrets = false;
         mConfig.shortPayload = false;
 

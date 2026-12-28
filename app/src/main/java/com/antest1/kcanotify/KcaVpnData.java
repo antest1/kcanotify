@@ -48,6 +48,10 @@ public class KcaVpnData {
             "125.46.39.225"
     };
 
+    // the hosts of the extended IP filter; their addresses are registered when it is on
+    private static final String[] EXTERNAL_HOSTS = {"ooi.moe", "cn.kcwiki.org", "kancolle.su"};
+    private static volatile boolean externalFilterOn = false;
+
     // also written by the address prefetch thread
     private static Set<String> prefixCheckList = ConcurrentHashMap.newKeySet();
     private static ExecutorService executorService = Executors.newSingleThreadExecutor();
@@ -80,9 +84,9 @@ public class KcaVpnData {
 
     public static void setExternalFilter(boolean use_ext) {
         if (use_ext) {
+            externalFilterOn = true;
             try {
-                String[] ooi_addresses = {"ooi.moe", "cn.kcwiki.org", "kancolle.su"};
-                for (String ooi: ooi_addresses) {
+                for (String ooi: EXTERNAL_HOSTS) {
                     String[] ooi_ip = KcaUtils.getIpAddress(ooi);
                     prefixCheckList.addAll(Arrays.asList(ooi_ip));
                 }
@@ -94,6 +98,11 @@ public class KcaVpnData {
             }
         }
         Log.e("KCA", prefixCheckList.toString());
+    }
+
+    /** The hosts of the extended IP filter when it was turned on, whose connections are sniffed too. */
+    public static String[] externalHosts() {
+        return externalFilterOn ? EXTERNAL_HOSTS.clone() : new String[0];
     }
 
     // Called from native code
