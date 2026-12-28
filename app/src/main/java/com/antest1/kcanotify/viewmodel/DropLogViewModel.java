@@ -54,6 +54,7 @@ public class DropLogViewModel extends AndroidViewModel {
     private int currentMap;
     private int currentNode;
     private int rankFlag = RANK_S | RANK_A | RANK_B;
+    private boolean conditionReady = false;
 
     public DropLogViewModel(@NonNull Application application) {
         super(application);
@@ -82,6 +83,10 @@ public class DropLogViewModel extends AndroidViewModel {
         KcaDropLogger.maprank_info = maprankInfo;
         KcaDropLogger.ship_none = localizedContext.getString(R.string.droplog_ship_none);
         KcaDropLogger.ship_full = localizedContext.getString(R.string.droplog_ship_full);
+
+        // The view model outlives a recreation of the activity: keep what was chosen then.
+        if (conditionReady) return;
+        conditionReady = true;
 
         long currentTime = KcaUtils.getCurrentDateTimestamp(System.currentTimeMillis());
         currentWorld = 0;

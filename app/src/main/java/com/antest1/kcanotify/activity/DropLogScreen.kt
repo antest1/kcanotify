@@ -52,6 +52,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,33 +101,66 @@ fun DropLogScreen(
     val worldItems = remember { viewModel.worldList.toList() }
     val maprankItems = remember { viewModel.maprankInfo.toList() }
 
-    var filterVisible by remember { mutableStateOf(true) }
+    var filterVisible by rememberSaveable { mutableStateOf(true) }
     var menuExpanded by remember { mutableStateOf(false) }
 
-    var worldIndex by remember { mutableIntStateOf(0) }
-    var mapIndex by remember { mutableIntStateOf(0) }
-    var nodeIndex by remember { mutableIntStateOf(0) }
-    var maprankIndex by remember { mutableIntStateOf(0) }
-    var mapItems by remember { mutableStateOf(viewModel.mapList.toList()) }
-    var nodeItems by remember { mutableStateOf(viewModel.nodeList.toList()) }
-    var mapEnabled by remember { mutableStateOf(false) }
-    var nodeEnabled by remember { mutableStateOf(false) }
+    var worldIndex by rememberSaveable { mutableIntStateOf(0) }
+    var mapIndex by rememberSaveable { mutableIntStateOf(0) }
+    var nodeIndex by rememberSaveable { mutableIntStateOf(0) }
+    var maprankIndex by rememberSaveable { mutableIntStateOf(0) }
 
-    var boss by remember { mutableStateOf(false) }
-    var desc by remember { mutableStateOf(true) }
-    var rankS by remember { mutableStateOf(true) }
-    var rankA by remember { mutableStateOf(true) }
-    var rankB by remember { mutableStateOf(true) }
-    var rankX by remember { mutableStateOf(false) }
+    var boss by rememberSaveable { mutableStateOf(false) }
+    var desc by rememberSaveable { mutableStateOf(true) }
+    var rankS by rememberSaveable { mutableStateOf(true) }
+    var rankA by rememberSaveable { mutableStateOf(true) }
+    var rankB by rememberSaveable { mutableStateOf(true) }
+    var rankX by rememberSaveable { mutableStateOf(false) }
+
+    // The selections above are restored even when the view model starts over with the process.
+    // Apply them to the view model once, as the restored XML widgets did through their
+    // listeners, so the search uses what the panel shows.
+    val restoredLists = remember {
+        if (worldIndex !in worldItems.indices) worldIndex = 0
+        val maps = if (viewModel.selectWorld(worldIndex)) viewModel.mapList.toList() else emptyList()
+        if (mapIndex !in maps.indices) mapIndex = 0
+        val nodes = if (maps.isNotEmpty() && viewModel.selectMap(mapIndex)) {
+            viewModel.nodeList.toList()
+        } else {
+            emptyList()
+        }
+        if (nodeIndex !in nodes.indices) nodeIndex = 0
+        if (nodes.isNotEmpty()) viewModel.selectNode(nodeIndex)
+        if (maprankIndex !in maprankItems.indices) maprankIndex = 0
+        viewModel.setMapRank(maprankIndex)
+        viewModel.setConditionData("isboss", if (boss) 1 else 0)
+        viewModel.setConditionData("isdesc", if (desc) 1 else 0)
+        viewModel.setRankFlag(DropLogViewModel.RANK_S, rankS)
+        viewModel.setRankFlag(DropLogViewModel.RANK_A, rankA)
+        viewModel.setRankFlag(DropLogViewModel.RANK_B, rankB)
+        viewModel.setRankFlag(
+            DropLogViewModel.RANK_C or DropLogViewModel.RANK_D or DropLogViewModel.RANK_E,
+            rankX,
+        )
+        maps to nodes
+    }
+    var mapItems by remember { mutableStateOf(restoredLists.first) }
+    var nodeItems by remember { mutableStateOf(restoredLists.second) }
+    var mapEnabled by remember { mutableStateOf(restoredLists.first.isNotEmpty()) }
+    var nodeEnabled by remember { mutableStateOf(restoredLists.second.isNotEmpty()) }
 
     var startDateText by remember { mutableStateOf(viewModel.startDateText) }
     var endDateText by remember { mutableStateOf(viewModel.endDateText) }
     var dateRangePickerVisible by remember { mutableStateOf(false) }
 
-    var rowItems by remember { mutableStateOf(emptyList<JsonObject>()) }
+    // Whether a search was run, so that a recreated screen shows its result again.
+    var searched by rememberSaveable { mutableStateOf(false) }
+    var rowItems by remember {
+        mutableStateOf(if (searched) viewModel.dropLog.toList() else emptyList())
+    }
     var isExporting by remember { mutableStateOf(false) }
 
     fun performSearch() {
+        searched = true
         rowItems = viewModel.dropLog.toList()
         // `listview.setAdapter(adapter)` scrolled the ListView back to the top.
         scope.launch { listState.scrollToItem(0) }
