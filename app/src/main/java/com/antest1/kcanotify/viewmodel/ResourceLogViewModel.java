@@ -59,7 +59,8 @@ public class ResourceLogViewModel extends AndroidViewModel {
 
     public void init() {
         KcaApiData.setDBHelper(dbHelper);
-        setCurrentTimestamp();
+        // The view model outlives a recreation of the activity: keep the chosen dates then.
+        if (startTimestamp == 0) setCurrentTimestamp();
     }
 
     private void setCurrentTimestamp() {
