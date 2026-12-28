@@ -102,7 +102,9 @@ fun EquipmentInfoScreen(
     val selectedTypeCount = remember(filterCond) {
         if (filterCond == "all") totalTypeCount else filterCond.split(",").count { it.isNotEmpty() }
     }
-    var query by remember { mutableStateOf("") }
+    // The view model outlives a recreation of the activity and keeps filtering by its query, so
+    // the search bar starts from it.
+    var query by remember { mutableStateOf(viewModel.searchQuery) }
     var expandedIds by remember { mutableStateOf(emptySet<Int>()) }
     var exportVisible by remember { mutableStateOf(false) }
     var exportText by remember { mutableStateOf("") }

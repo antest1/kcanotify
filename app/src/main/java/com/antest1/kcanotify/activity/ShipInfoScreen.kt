@@ -89,7 +89,9 @@ fun ShipInfoScreen(
     var rowItems by remember { mutableStateOf(viewModel.items.toList()) }
     var totalExp by remember { mutableLongStateOf(viewModel.totalExp) }
     var filterActive by remember { mutableStateOf(viewModel.isFilterActive()) }
-    var query by remember { mutableStateOf("") }
+    // The view model outlives a recreation of the activity and keeps filtering by its query, so
+    // the search bar starts from it.
+    var query by remember { mutableStateOf(viewModel.searchQuery) }
     var exportVisible by remember { mutableStateOf(false) }
     var kanmusuText by remember { mutableStateOf("") }
     var seikuukenText by remember { mutableStateOf("") }

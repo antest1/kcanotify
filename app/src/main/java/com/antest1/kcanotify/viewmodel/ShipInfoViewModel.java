@@ -82,6 +82,10 @@ public class ShipInfoViewModel extends AndroidViewModel {
         return expSum;
     }
 
+    public String getSearchQuery() {
+        return searchQuery;
+    }
+
     public void setSearchQuery(String query) {
         searchQuery = query;
     }
