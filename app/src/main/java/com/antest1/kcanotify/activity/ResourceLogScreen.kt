@@ -66,6 +66,7 @@ import com.antest1.kcanotify.KcaUtils
 import com.antest1.kcanotify.R
 import com.antest1.kcanotify.ui.component.KcaScreen
 import com.antest1.kcanotify.ui.component.KcaSpinner
+import com.antest1.kcanotify.ui.theme.asTextSize
 import com.antest1.kcanotify.viewmodel.ResourceLogViewModel
 import com.github.mikephil.charting.charts.LineChart
 import com.github.mikephil.charting.components.AxisBase
@@ -468,7 +469,7 @@ fun ResourceLogScreen(
                     Text(
                         text = stringResource(R.string.action_save_msg),
                         color = Color.White,
-                        fontSize = 18.sp,
+                        fontSize = 18.dp.asTextSize(),
                     )
                 }
             }
@@ -613,7 +614,7 @@ private fun DateRow(
         Text(
             text = stringResource(R.string.reslog_label_date),
             color = colorResource(R.color.black),
-            fontSize = 14.sp,
+            fontSize = 14.dp.asTextSize(),
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .padding(end = 5.dp)
@@ -623,7 +624,7 @@ private fun DateRow(
         Text(
             text = startDateText,
             color = colorResource(R.color.black),
-            fontSize = 14.sp,
+            fontSize = 14.dp.asTextSize(),
             modifier = Modifier
                 .padding(cellPadding)
                 .clickable(
@@ -635,13 +636,13 @@ private fun DateRow(
         Text(
             text = "~",
             color = colorResource(R.color.black),
-            fontSize = 14.sp,
+            fontSize = 14.dp.asTextSize(),
             modifier = Modifier.padding(horizontal = 4.dp),
         )
         Text(
             text = endDateText,
             color = colorResource(R.color.black),
-            fontSize = 14.sp,
+            fontSize = 14.dp.asTextSize(),
             modifier = Modifier
                 .padding(cellPadding)
                 .clickable(
@@ -686,7 +687,7 @@ private fun IntervalRow(
         Text(
             text = stringResource(R.string.reslog_label_interval),
             color = colorResource(R.color.black),
-            fontSize = 14.sp,
+            fontSize = 14.dp.asTextSize(),
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .padding(end = 5.dp)
@@ -1000,7 +1001,7 @@ private fun ChartFilterBoxes(
     onToggle: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val textSize = if (position == 0) 14.sp else 12.sp
+    val textSize = if (position == 0) 14.dp.asTextSize() else 12.dp.asTextSize()
 
     Row(
         modifier = modifier,
@@ -1084,8 +1085,8 @@ private fun RowScope.HeaderCell(text: String) {
     Text(
         text = text,
         color = colorResource(R.color.white),
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
+        fontSize = 12.dp.asTextSize(),
+        lineHeight = 16.dp.asTextSize(),
         textAlign = TextAlign.Center,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -1147,8 +1148,8 @@ private fun RowScope.ListCell(text: String) {
     Text(
         text = text,
         color = colorResource(R.color.black),
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
+        fontSize = 12.dp.asTextSize(),
+        lineHeight = 16.dp.asTextSize(),
         textAlign = TextAlign.Center,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
