@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -42,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
@@ -271,6 +274,7 @@ fun EquipmentInfoScreen(
 
             if (exportVisible) {
                 ExportPanel(
+                    content = exportText,
                     onDismiss = { exportVisible = false },
                     onCopy = { copyToClipboard(exportText) },
                     onOpen = {
@@ -525,6 +529,7 @@ private fun DetailLine(colorRes: Int) {
 
 @Composable
 private fun ExportPanel(
+    content: String,
     onDismiss: () -> Unit,
     onCopy: () -> Unit,
     onOpen: () -> Unit,
@@ -533,6 +538,8 @@ private fun ExportPanel(
         modifier = Modifier
             .fillMaxSize()
             .padding(20.dp)
+            // Touches on the panel must not reach the list behind it.
+            .pointerInput(Unit) {}
             .shadow(elevation = 3.dp)
             .background(colorResource(R.color.colorActivityBack))
             .padding(10.dp),
@@ -569,9 +576,17 @@ private fun ExportPanel(
                 .height(1.dp)
                 .background(colorResource(R.color.colorAccent)),
         )
-        // `export_content` is 0dp + weight 1 inside a wrap-height layout measured by a
-        // ScrollView, so the XML preview is 0px tall. The JSON is still copied by the button.
-        Spacer(modifier = Modifier.weight(1f))
+        // `export_content` sits in a ScrollView, which measures it at the height of its text:
+        // the JSON is shown and scrolls when it is long.
+        Text(
+            text = content,
+            fontSize = 14.sp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(4.dp),
+        )
         KcaButton(
             text = stringResource(R.string.equipinfo_export_clipboard),
             onClick = onCopy,
