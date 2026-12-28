@@ -129,6 +129,16 @@ private fun resourceYInterval(intervalValue: Int): Int = when (intervalValue) {
     else -> 1000
 }
 
+/** Date format of the list and the chart axis for the selected interval. */
+private fun intervalDateFormat(intervalValue: Int): String = when (intervalValue) {
+    ResourceLogViewModel.INTERVAL_1H,
+    ResourceLogViewModel.INTERVAL_3H,
+    ResourceLogViewModel.INTERVAL_6H,
+    ResourceLogViewModel.INTERVAL_12H -> "HH:mm"
+    ResourceLogViewModel.INTERVAL_1M -> "yy/MM"
+    else -> "MM/dd"
+}
+
 private fun consumableYInterval(intervalValue: Int): Int = when (intervalValue) {
     ResourceLogViewModel.INTERVAL_1W,
     ResourceLogViewModel.INTERVAL_2W -> 100
@@ -174,8 +184,9 @@ fun ResourceLogScreen(
     val intervalNames = remember { context.resources.getStringArray(R.array.time_interval_array).toList() }
 
     var rowItems by remember { mutableStateOf(emptyList<JsonObject>()) }
-    var timeFormat by remember { mutableStateOf("MM/dd") }
-    var xAxisFormat by remember { mutableStateOf("MM/dd") }
+    // Derived from the interval, so it is right however the interval was restored or set.
+    val timeFormat = intervalDateFormat(intervalValue)
+    val xAxisFormat = timeFormat
 
     // Per-tab series visibility: [position][seriesIndex]
     val isDrawEnabled = remember { mutableStateOf(ResourceLogChartState.drawEnabled) }
@@ -222,29 +233,13 @@ fun ResourceLogScreen(
     }
 
     fun setInterval(newValue: Int) {
+        // The spinner also reports its selection when it is created and when the D/W/M
+        // shortcuts set it.
+        if (newValue == intervalValue) return
         intervalValue = newValue
         viewModel.intervalValue = newValue
-        when (newValue) {
-            ResourceLogViewModel.INTERVAL_1H,
-            ResourceLogViewModel.INTERVAL_3H,
-            ResourceLogViewModel.INTERVAL_6H,
-            ResourceLogViewModel.INTERVAL_12H -> {
-                timeFormat = "HH:mm"
-                xAxisFormat = "HH:mm"
-            }
-            ResourceLogViewModel.INTERVAL_1D,
-            ResourceLogViewModel.INTERVAL_3D,
-            ResourceLogViewModel.INTERVAL_1W,
-            ResourceLogViewModel.INTERVAL_2W -> {
-                timeFormat = "MM/dd"
-                xAxisFormat = "MM/dd"
-            }
-            ResourceLogViewModel.INTERVAL_1M -> {
-                timeFormat = "yy/MM"
-                xAxisFormat = "yy/MM"
-            }
-        }
-        reloadData()
+        // Only the grouping changes: regroup the rows already read for the date range.
+        rowItems = viewModel.convertData(viewModel.resourceLog).toList()
     }
 
     fun exportCsv() {
