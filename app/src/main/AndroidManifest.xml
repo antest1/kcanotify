@@ -306,7 +306,7 @@
 
         <activity
             android:name="com.antest1.kcanotify.activity.SnifferStatusActivity"
-            android:configChanges="locale|layoutDirection|orientation|screenSize" />
+            android:configChanges="locale|layoutDirection|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|navigation" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
