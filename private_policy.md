@@ -1,6 +1,6 @@
 ## 개인정보처리방침
 
-**Updated: 2026.12.29** (스니퍼 진단 기록 항목 추가)
+**Updated: 2026.12.29** (스니퍼 진단 기록, kcrdb 플러그인 항목 추가)
 
 1. **스니퍼에서의 정보 수집 범위** 시제 깡들리티(이하 깡들리티)에서는 칸코레 플레이 시 발생하는 정보 외의 사용자 정보(기기 정보 및 비밀번호 등의 계정 정보 등)를 저장하거나 어플리케이션 기능의 이외의 목적으로 활용하지 않습니다.
 
@@ -16,9 +16,12 @@
 6. **poi-statistics 플러그인** 깡들리티에 포함되어 있는 poi-statistics 플러그인은 사용자가 설정에서 활성화한 경우에만 데이터를 전송합니다. 전송되는 데이터는 OpenDB ReportAPI에서 요구되는 (1) 장비 개발 (2) 칸무스 건조 (3) 해역 드랍 결과 와 관련된 정보입니다.
 poi-statistics에서의 정보 처리 방침 및 통계 데이터의 사용에 관한 문의는 해당 사이트 (https://db.kcwiki.org/) 의 관리자에게 문의하시기 바랍니다.
 
-7. **처리방침의 변경** 개인 정보와 관련하여 중요한 업데이트가 있는 경우에는 Github의 Release나 README를 통해 사용자에게 알립니다. (https://github.com/antest1/kcanotify)
+7. **kcrdb 플러그인** 깡들리티에 포함되어 있는 kcrdb 플러그인은 사용자가 설정에서 활성화한 경우에만 데이터를 전송합니다. 전송되는 데이터는 kcrdb에서 요구되는 (1) 임무 목록 및 임무 보상 (2) 개수 공창의 개수 목록, 필요 자재 및 개수 결과 (3) 이벤트 해역 보상 과 관련된 정보이며, 1함대 기함과 2번함의 종류, 장비의 종류와 개수 단계, 앱 이름과 버전이 함께 전송됩니다. 제독 ID, 닉네임, 보유 함선 및 장비의 ID, 보유 자원은 전송되지 않습니다.
+kcrdb에서의 정보 처리 방침 및 데이터의 사용에 관한 문의는 해당 사이트 (https://kcrdb.hitomaru.dev/) 의 관리자에게 문의하시기 바랍니다.
 
-8. **문의 관련** 만약 개인정보 처리 정책와 관련하여 문의사항이 있는 경우에는 개발자에게 연락 바랍니다.
+8. **처리방침의 변경** 개인 정보와 관련하여 중요한 업데이트가 있는 경우에는 Github의 Release나 README를 통해 사용자에게 알립니다. (https://github.com/antest1/kcanotify)
+
+9. **문의 관련** 만약 개인정보 처리 정책와 관련하여 문의사항이 있는 경우에는 개발자에게 연락 바랍니다.
 
 antest1, E-mail: kcanotify@gmail.com
 
@@ -26,7 +29,7 @@ antest1, E-mail: kcanotify@gmail.com
 
 ## Privacy Policy
 
-**Updated: 2026.12.29** (add the sniffer diagnostics log)
+**Updated: 2026.12.29** (add the sniffer diagnostics log and the kcrdb plugin)
 
 1. **Traffic Collection Range of Sniffer** Kcanotify captures kancolle's traffics for Kcanotify features when you playing kancolle, and DOES NOT collect or use personal information like device information, account information(like password).
 
@@ -42,8 +45,11 @@ The error reports in section 4 may also include codes for the sniffer's state (e
 6. **poi-statistics Plugin** poi-statistics Plugin in Kcanotify only sends statistics when user activates its functionality in the Settings. Data related with (1) Equipment Development (2) Ship Construction (3) Ship Drop Result, which is required by report API.
 About private policy and statistics usage in poi-statistics, contact to the administrator of the site. (https://db.kcwiki.org/)
 
-7. **Notification of Policy Changes** Important updates about user privacy will be noticed to user by Release Log or README in Github. (https://github.com/antest1/kcanotify)
+7. **kcrdb Plugin** kcrdb Plugin in Kcanotify only sends data when user activates its functionality in the Settings. Data related with (1) Quest List and Quest Rewards (2) Akashi Improvement List, Costs and Results (3) Event Map Rewards, which is required by kcrdb, are sent with the kinds of the flagship and second ship of the first fleet, the kinds and improvement levels of equipment, and the app name and version. Admiral ID, nickname, IDs of owned ships and equipment, and owned resources are not sent.
+About private policy and data usage in kcrdb, contact to the administrator of the site. (https://kcrdb.hitomaru.dev/)
 
-8. **Questions** If there are any concerns or questions about the private policy, feel free to contact to developer.
+8. **Notification of Policy Changes** Important updates about user privacy will be noticed to user by Release Log or README in Github. (https://github.com/antest1/kcanotify)
+
+9. **Questions** If there are any concerns or questions about the private policy, feel free to contact to developer.
 
 antest1(IE10), E-mail: kcanotify@gmail.com
