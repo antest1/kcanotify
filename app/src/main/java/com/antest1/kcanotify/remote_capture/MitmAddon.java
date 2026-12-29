@@ -57,7 +57,11 @@ public class MitmAddon {
     private final MitmListener mReceiver;
     private final Messenger mMessenger;
     private Messenger mService;
+    // bound, connected or not: an addon that never connects still holds a binding
+    private boolean mBound;
     private boolean mStopRequested;
+    // how the last connection ended, for the diagnostics log
+    private String mDisconnectKind = "";
 
     public MitmAddon(Context ctx, MitmListener receiver) {
         // Important: the application context is required here, otherwise bind/unbind will not work properly
@@ -82,6 +86,7 @@ public class MitmAddon {
         public void onServiceDisconnected(ComponentName className) {
             Log.i(TAG, "Service disconnected");
             disconnect(); // call unbind to prevent new connections
+            mDisconnectKind = "disconnected";
             mReceiver.onMitmServiceDisconnect();
         }
 
@@ -89,6 +94,7 @@ public class MitmAddon {
         public void onBindingDied(ComponentName name) {
             Log.w(TAG, "onBindingDied");
             disconnect();
+            mDisconnectKind = "binding_died";
             mReceiver.onMitmServiceDisconnect();
         }
 
@@ -96,6 +102,7 @@ public class MitmAddon {
         public void onNullBinding(ComponentName name) {
             Log.w(TAG, "onNullBinding");
             disconnect();
+            mDisconnectKind = "null_binding";
             mReceiver.onMitmServiceDisconnect();
         }
     };
@@ -246,24 +253,30 @@ public class MitmAddon {
             mService = null;
             return false;
         }
+        mBound = true;
         return true;
     }
 
     // This must be always called after connect, e.g. in the OnDestroy
     public void disconnect() {
-        if(mService != null) {
+        if(mBound) {
             Log.i(TAG, "Unbinding service...");
             try {
                 mContext.unbindService(mConnection);
             } catch (IllegalArgumentException ignored) {
                 Log.w(TAG, "unbindService failed");
             }
-            mService = null;
+            mBound = false;
         }
+        mService = null;
     }
 
     public boolean isConnected() {
         return (mService != null);
+    }
+
+    public String getDisconnectKind() {
+        return mDisconnectKind;
     }
 
     public boolean requestCaCertificate() {

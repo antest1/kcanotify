@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the sniffer chip on the main screen -->
+    <color name="snifferChipOk">#E3F5EA</color>
+    <color name="snifferChipOkText">#1B6E3A</color>
+    <color name="snifferChipWaiting">#EEEEEE</color>
+    <color name="snifferChipWaitingText">#555555</color>
+    <color name="snifferChipProblem">#FDE5E7</color>
+    <color name="snifferChipProblemText">#B3261E</color>
+</resources>

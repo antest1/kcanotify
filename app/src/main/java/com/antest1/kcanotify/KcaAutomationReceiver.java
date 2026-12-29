@@ -8,6 +8,8 @@ import android.net.VpnService;
 import androidx.preference.PreferenceManager;
 import android.util.Log;
 
+import com.antest1.kcanotify.sniffer.KcaSnifferLog;
+
 import static com.antest1.kcanotify.KcaConstants.PREF_VPN_ENABLED;
 import static com.antest1.kcanotify.KcaConstants.VPN_STOP_REASON;
 
@@ -36,8 +38,13 @@ public class KcaAutomationReceiver extends BroadcastReceiver {
                     break;
 
                 case SNIFFER_OFF_ACTION:
-                    KcaVpnService.stop(VPN_STOP_REASON, context);
                     prefs.edit().putBoolean(PREF_VPN_ENABLED, false).apply();
+                    try {
+                        KcaVpnService.stop(VPN_STOP_REASON, KcaSnifferLog.CAUSE_AUTOMATION, context);
+                    } catch (Throwable ex) {
+                        // the service start was refused while the app is in background
+                        Log.e("KCA", "sniffer_off: " + ex + "\n" + Log.getStackTraceString(ex));
+                    }
                     break;
 
                 default:

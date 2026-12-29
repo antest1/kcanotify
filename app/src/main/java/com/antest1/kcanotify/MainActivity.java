@@ -1,6 +1,7 @@
 package com.antest1.kcanotify;
 
 import com.antest1.kcanotify.remote_capture.MitmAddon;
+import com.antest1.kcanotify.sniffer.SnifferMainChip;
 import com.antest1.kcanotify.viewmodel.MainViewModel;
 import com.google.android.material.bottomappbar.BottomAppBar;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -84,6 +85,8 @@ public class MainActivity extends BaseActivity {
     public static boolean[] warnType = new boolean[8];
     public static final String ACTION_OPEN_TOOL = "open_tool";
     public static final String ACTION_RESTART_SERVICE = "restart_service";
+    // from the sniffer status screen: turn the sniffer (back) on with the current settings
+    public static final String ACTION_RESTART_SNIFFER = "restart_sniffer";
     private static final int REQUEST_VPN = 1;
     public static final int REQUEST_OVERLAY_PERMISSION = 2;
     public static final int REQUEST_EXTERNAL_PERMISSION = 3;
@@ -98,6 +101,7 @@ public class MainActivity extends BaseActivity {
     public static Handler sHandler;
     TextView textDescription;
     Button textMainUpdate, textSpecial, textSpecial2;
+    SnifferMainChip snifferChip;
     BottomAppBar bottomAppBar;
     FrameLayout bottomSheet;
     BottomSheetBehavior<FrameLayout> bottomSheetBehavior;
@@ -119,7 +123,8 @@ public class MainActivity extends BaseActivity {
 
         setContentView(R.layout.activity_vpn_main);
         // a recreated activity gets the original intent again; the restart request was already handled
-        if (savedInstanceState != null && ACTION_RESTART_SERVICE.equals(getIntent().getAction())) {
+        if (savedInstanceState != null && (ACTION_RESTART_SERVICE.equals(getIntent().getAction())
+                || ACTION_RESTART_SNIFFER.equals(getIntent().getAction()))) {
             getIntent().setAction(null);
         }
         viewModel = new ViewModelProvider(this).get(MainViewModel.class);
@@ -284,6 +289,9 @@ public class MainActivity extends BaseActivity {
         textSpecial2 = findViewById(R.id.textSpecial2);
         textSpecial2.setText(getString(R.string.notification_message));
         textSpecial2.setOnClickListener(v -> showWebPage(KCANOTIFY_NOTICE_LINK));
+
+        snifferChip = new SnifferMainChip(this, findViewById(R.id.snifferChip),
+                findViewById(R.id.snifferChipRow), findViewById(R.id.chipGroup));
     }
 
     @Override
@@ -313,6 +321,8 @@ public class MainActivity extends BaseActivity {
             warnType[REQUEST_OVERLAY_PERMISSION] = !checkOverlayPermission();
         }
         setWarning();
+        // while visible: also in split screen without the focus, where Android 7-9 pause it
+        snifferChip.start();
     }
 
     @SuppressLint("ApplySharedPref")
@@ -326,7 +336,14 @@ public class MainActivity extends BaseActivity {
         setCheckBtn();
         // after setCheckBtn, which would otherwise turn the toggle back off
         handleRestartServiceIntent(getIntent());
+        handleRestartSnifferIntent(getIntent());
         setUpdateDot();
+    }
+
+    @Override
+    protected void onStop() {
+        snifferChip.stop();
+        super.onStop();
     }
 
     // a small red dot (M3 small badge) on the icon of the update chip while the last check found updates;
@@ -388,6 +405,17 @@ public class MainActivity extends BaseActivity {
         intent.setAction(null);
         if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
         if (!svcbtn.isChecked()) svcbtn.setChecked(true);
+    }
+
+    // a running tunnel keeps the mode it started with: turn it off first, then on like a tap,
+    // which asks for the VPN permission and the HTTPS capture setup when they are missing
+    private void handleRestartSnifferIntent(Intent intent) {
+        if (intent == null || !ACTION_RESTART_SNIFFER.equals(intent.getAction())) return;
+        intent.setAction(null);
+        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        if (viewModel.getSnifferMode() != SNIFFER_ACTIVE || !vpnbtn.isEnabled()) return;
+        if (vpnbtn.isChecked()) vpnbtn.setChecked(false);
+        vpnbtn.setChecked(true);
     }
 
     public void setWarning() {
